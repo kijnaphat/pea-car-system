@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "./operations-ui.css";
 import "./interface-theme.css";
+import "./home-reference.css";
+import "./components/fleet-bottom-nav.css";
 import { Suspense } from "react"; // ✅ 1. เพิ่มบรรทัดนี้
 import GlobalBottomNav from "./components/GlobalBottomNav";
 
@@ -46,7 +48,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#f5f5f7",
+  themeColor: "#f6f6f6",
 };
 
 export default function RootLayout({
@@ -58,7 +60,7 @@ export default function RootLayout({
     <html lang="th">
       <body className="antialiased">
         {/* ✅ 2. ครอบ children ด้วย Suspense */}
-        <Suspense fallback={<div className="p-10 text-center text-[#742F99]">กำลังโหลดระบบ...</div>}>
+        <Suspense fallback={<div className="p-10 text-center text-[#242424]">กำลังโหลดระบบ...</div>}>
           {children}
           <GlobalBottomNav />
         </Suspense>

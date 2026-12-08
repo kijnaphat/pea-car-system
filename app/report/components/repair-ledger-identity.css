@@ -3,7 +3,7 @@
 @media screen {
   .repair-ledger-identity { padding: 34px; border-color: #e5e5ea; border-radius: 24px; text-align: left; color: #1d1d1f; box-shadow: 0 8px 36px #1d1d1f07; font-family: var(--kpn-system-font); }
   .repair-ledger-identity-embedded { padding: 24px 0 0; border: 0; border-radius: 0; box-shadow: none; }
-  .repair-ledger-identity-icon { width: 48px; height: 48px; margin: 0 0 22px; border-radius: 15px; background: #eaf3fc; color: #0071e3; }
+  .repair-ledger-identity-icon { width: 48px; height: 48px; margin: 0 0 22px; border-radius: 15px; background: #f2f2f0; color: #242424; }
   .repair-ledger-identity-icon svg { width: 23px; height: 23px; }
   .repair-ledger-identity-eyebrow { margin-bottom: 7px; color: #86868b; font-size: 13px; font-weight: 400; }
   .repair-ledger-identity h2 { font-size: 23px; line-height: 1.55; font-weight: 700; margin-bottom: 10px; letter-spacing: -.025em; }
@@ -12,14 +12,14 @@
   .repair-ledger-identity input { min-height: 50px; background: #fff; border-color: #d2d2d7; border-radius: 12px; color: #1d1d1f; font-size: 18px; }
   .repair-ledger-identity input::placeholder { color: #86868b; }
   .repair-ledger-identity button { min-height: 46px; border-radius: 12px; font-weight: 500; font-size: 14px; }
-  .repair-ledger-identity-submit { background: #0071e3; box-shadow: none; }
-  .repair-ledger-identity-submit:hover { background: #0077ed; }
+  .repair-ledger-identity-submit { background: #242424; box-shadow: none; }
+  .repair-ledger-identity-submit:hover { background: #3b3b3b; }
   .repair-ledger-identity-cancel { border-color: #e5e5ea !important; color: #515154; background: #f5f5f7; }
   .repair-ledger-identity-cancel:hover { background: #ebebef; }
   .repair-ledger-identity-error { border-radius: 12px; font-size: 13px; }
   .repair-ledger-identity small { font-size: 12px; line-height: 1.9; text-align: left; color: #86868b; margin-top: 18px; }
   .repair-ledger-identity input:focus-visible,
-  .repair-ledger-identity button:focus-visible { outline: 3px solid #0071e34d; outline-offset: 3px; }
+  .repair-ledger-identity button:focus-visible { outline: 3px solid #2424244d; outline-offset: 3px; }
   .repair-ledger-verify-dialog { border-color: #ffffffb3; border-radius: 24px; color: #1d1d1f; box-shadow: 0 24px 80px #1d1d1f26; font-family: var(--kpn-system-font); }
   .repair-ledger-verify-dialog::backdrop { background: #1d1d1f47; backdrop-filter: blur(8px); }
   .repair-ledger-verify-dialog h2 { color: #1d1d1f; font-weight: 600; }
@@ -31,5 +31,23 @@
     .repair-ledger-identity p { font-size: 14px; }
     .repair-ledger-identity button { font-size: 13px; padding: 11px 12px; }
     .repair-ledger-identity-actions { gap: 8px; }
+  }
+}
+
+@media screen {
+  .repair-ledger-identity { border-radius: 30px; border-color: #e8e8e5; box-shadow: 0 12px 40px #00000006; padding: 38px; }
+  .repair-ledger-identity-embedded { padding: 24px 0 0; border: 0; border-radius: 0; box-shadow: none; }
+  .repair-ledger-identity-icon { width: 54px; height: 54px; border-radius: 50%; background: #242424; color: #fff; box-shadow: inset 0 1px 0 #ffffff24; }
+  .repair-ledger-identity h2 { font-size: 27px; letter-spacing: -.035em; }
+  .repair-ledger-identity input { min-height: 54px; border-radius: 16px; background: #f6f6f4; border-color: #e2e2df; }
+  .repair-ledger-identity input[aria-invalid=true] { border-color: #cf5663; }
+  .repair-ledger-identity button { min-height: 50px; border-radius: 999px; font-size: 15px; }
+  .repair-ledger-identity-submit { box-shadow: inset 0 1px 0 #ffffff24, 0 3px 8px #00000010; }
+  .repair-ledger-identity-cancel { background: #f2f2f0; }
+  .repair-ledger-verify-dialog { border-radius: 30px; }
+  @media (max-width: 767px) {
+    .repair-ledger-identity { padding: 30px 24px; }
+    .repair-ledger-identity-embedded { padding: 20px 0 0; }
+    .repair-ledger-identity h2 { font-size: 24px; }
   }
 }

@@ -13,8 +13,8 @@ import { loadFleetSnapshot, markFleetChanged } from '@/lib/fleetSnapshot'
 import { isElectricCar, isChargeTrip, monthlyReportData, reportSignatureTable } from '@/lib/tripActivity'
 import ReportTypeSelector from '@/app/components/ReportTypeSelector'
 import InTripChargeForm from '@/app/components/InTripChargeForm'
+import FleetVehicleDetail from '@/app/components/FleetVehicleDetail'
 
-const BANNER_SLIDE_COUNT = 4
 const TAB_ANNOUNCEMENT_KEY = 'kpn-smart-car-welcome-v1'
 
 const normalizeCarSearch = value => String(value ?? '')
@@ -210,19 +210,14 @@ function CarSelector({ adminReportCarId }) {
   const [cars, setCars] = useState([])
   const latestFleetSnapshotAtRef = useRef(0)
   const [carSearch, setCarSearch] = useState('')
+  const [fleetStatusFilter, setFleetStatusFilter] = useState('all')
   const deferredCarSearch = useDeferredValue(carSearch)
   const [loading, setLoading] = useState(true)
   const [showInstructions, setShowInstructions] = useState(false)
   const [showWelcomeAnnouncement, setShowWelcomeAnnouncement] = useState(false)
-  const [activeBanner, setActiveBanner] = useState(0)
-  const [activeNews, setActiveNews] = useState(0)
   const [selectedNews, setSelectedNews] = useState(null)
   const [newsExpanded, setNewsExpanded] = useState(true)
-  const bannerViewportRef = useRef(null)
-  const bannerRef = useRef(null)
-  const bannerPositionRef = useRef(1)
-  const bannerTouchStartRef = useRef(null)
-  const newsRef = useRef(null)
+  const inventoryRef = useRef(null)
   
   // State สำหรับ Modal โทรออก
   const [callModal, setCallModal] = useState({ isOpen: false, driverName: '', phone: '', loading: false, error: '' })
@@ -353,20 +348,6 @@ function CarSelector({ adminReportCarId }) {
     }
   }
 
-  const moveBannerTo = (position, animate = true) => {
-    const viewport = bannerViewportRef.current
-    const track = bannerRef.current
-    const item = track?.children[position]
-    if (!viewport || !track || !item) return
-
-    const centeredOffset = item.offsetLeft - (viewport.clientWidth - item.offsetWidth) / 2
-    track.style.transition = animate ? 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none'
-    track.style.transform = `translate3d(${-centeredOffset}px, 0, 0)`
-    track.style.opacity = '1'
-    bannerPositionRef.current = position
-    setActiveBanner((position - 1 + BANNER_SLIDE_COUNT) % BANNER_SLIDE_COUNT)
-  }
-
   useEffect(() => {
     return startVisiblePolling(fetchCars, 30000)
   }, [])
@@ -384,39 +365,6 @@ function CarSelector({ adminReportCarId }) {
 
     openHomeMaintenanceForAdmin(targetCar)
   }, [adminReportCarId, cars, loading, openHomeMaintenanceForAdmin])
-
-  useEffect(() => {
-    if (loading) return
-
-    const placeBanner = () => moveBannerTo(bannerPositionRef.current, false)
-    const frame = requestAnimationFrame(placeBanner)
-    window.addEventListener('resize', placeBanner)
-
-    return () => {
-      cancelAnimationFrame(frame)
-      window.removeEventListener('resize', placeBanner)
-    }
-  }, [loading])
-
-  useEffect(() => {
-    if (loading) return
-
-    const interval = setInterval(() => {
-      const track = bannerRef.current
-      if (!track) return
-
-      let nextPosition = bannerPositionRef.current + 1
-      if (nextPosition >= track.children.length) {
-        moveBannerTo(1, false)
-        nextPosition = 2
-      }
-      moveBannerTo(nextPosition, true)
-    }, 5000)
-
-    return () => {
-      clearInterval(interval)
-    }
-  }, [loading])
 
   // ฟังก์ชันคลิกปุ่มโทร
   const handleCallClick = async (e, driverName) => {
@@ -451,26 +399,29 @@ function CarSelector({ adminReportCarId }) {
   const maintenanceCars = cars.filter(c => c.status === 'maintenance')
   const availableCars = cars.filter(c => c.status === 'available')
   const activeCars = cars.filter(c => c.isActivated)
-  const evCars = cars.filter(c => c.fuel_type?.toUpperCase() === 'EV' || c.car_type?.toUpperCase().includes('EV'))
   const hasCarSearch = Boolean(normalizeCarSearch(deferredCarSearch))
   const isCarSearchPending = carSearch !== deferredCarSearch
-  const displayedCars = hasCarSearch ? searchedCars : cars
+  const searchMatchedCars = hasCarSearch ? searchedCars : cars
+  const displayedCars = fleetStatusFilter === 'all'
+    ? searchMatchedCars
+    : searchMatchedCars.filter(car => car.status === fleetStatusFilter)
+  const clearFleetFilters = () => {
+    setCarSearch('')
+    setFleetStatusFilter('all')
+  }
+  const showFleetInventory = () => {
+    clearFleetFilters()
+    inventoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
   const signatureSchedule = getSignatureSchedule()
   const isSignaturePeriod = signatureSchedule.isOpen
   const signatureStartDate = signatureSchedule.startText
   const signaturePeriod = signatureSchedule.periodText
   const signatureDeadline = signatureSchedule.endText
   const signatureMonth = signatureSchedule.monthText
-  const signatureAnnouncement = isSignaturePeriod
-    ? signaturePeriod
-    : `ประกาศรอบต่อไป ${signatureStartDate}`
-  const bannerSlides = [
-    { eyebrow:'KPN SMART CAR', title:'ระบบรถพร้อมใช้งาน', accent:'จัดการง่ายในหน้าเดียว', button:'ดูคู่มือระบบ', icon:'ph:car-profile-duotone', background:'linear-gradient(120deg,#080d1b 0%,#111a32 62%,#3746a0 100%)', iconBg:'#c9ff48', iconColor:'#080d1b', guideType:'overview' },
-    { eyebrow:'SCAN & GO', title:'สแกนก่อนใช้รถ', accent:'บันทึกได้ในไม่กี่ขั้นตอน', button:'ดูวิธีสแกน', icon:'ph:qr-code-duotone', background:'linear-gradient(120deg,#3529d6 0%,#5a50f6 58%,#7898ff 100%)', iconBg:'#c9ff48', iconColor:'#17124f', detailIndex:1 },
-    { eyebrow:'MONTHLY SIGN', title:isSignaturePeriod ? 'ลงชื่อประจำเดือน' : 'ประกาศรอบต่อไป', accent:signatureAnnouncement, button:'ดูรายละเอียด', icon:'ph:pencil-line-duotone', background:'linear-gradient(120deg,#10182e 0%,#273a76 58%,#607ef5 100%)', iconBg:'#c9ff48', iconColor:'#10182e', detailIndex:0 },
-    { eyebrow:'PEA SAFETY', title:'ตรวจรถก่อนออกงาน', accent:'ปลอดภัยทุกเส้นทาง', button:'รายการตรวจรถ', icon:'ph:shield-check-duotone', background:'linear-gradient(120deg,#0b1222 0%,#17294a 58%,#325b82 100%)', iconBg:'#c9ff48', iconColor:'#0b1222', detailIndex:2 }
-  ]
-  const loopedBannerSlides = [bannerSlides[bannerSlides.length - 1], ...bannerSlides, bannerSlides[0], bannerSlides[1]]
+  // Reuse an existing optimized fleet photo; never introduce a new image origin.
+  const heroCar = activeCars.find(car => /กระบะ|pickup/i.test(car.car_type || '')) || activeCars[0] || cars[0]
+  const heroImageSrc = heroCar ? getCarImage(heroCar, 'card') : null
   const newsItems = [
     {
       title:isSignaturePeriod ? 'ลงชื่อประจำเดือน' : 'ประกาศรอบลงชื่อถัดไป', badge:'สำคัญ', icon:'ph:pencil-line-duotone', iconBg:'#f1e6f4', iconColor:'#702082',
@@ -550,13 +501,20 @@ function CarSelector({ adminReportCarId }) {
 
     return (
       <article key={car.id} onClick={() => setCarDetailModal({ car, logData })}
+        role="button" tabIndex={0} aria-label={`ดูรายละเอียดรถ ${car.plate_number}`}
+        onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            setCarDetailModal({ car, logData })
+          }
+        }}
         className="kpn-car-row flex items-center gap-3 py-4 border-b border-[#edf0ee] last:border-b-0 cursor-pointer active:bg-[#f8faf8] transition-colors">
         <div className={`kpn-car-row-photo w-14 h-14 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center border border-black/[0.05] ${isMaintenance ? 'bg-[#fff5df]' : isBusy ? 'bg-[#fff0ed]' : isEV ? 'bg-[#edf3ff]' : 'bg-[#eefaf2]'}`}>
           {carImageSrc
-            ? <img src={carImageSrc} alt={car.car_type} width="56" height="56" loading="lazy" decoding="async" className={`w-full h-full object-cover ${isMaintenance ? 'sepia-[.25] opacity-75' : !car.isActivated ? 'grayscale opacity-40' : ''}`}/>
+            ? <img src={carImageSrc} alt={car.car_type} width="72" height="72" loading="lazy" decoding="async" className={`w-full h-full object-cover ${isMaintenance ? 'sepia-[.25] opacity-75' : !car.isActivated ? 'grayscale opacity-40' : ''}`}/>
             : <Icon icon={isMaintenance ? 'ph:wrench-duotone' : 'ph:car-profile-duotone'} width="30" height="30" className={isMaintenance ? 'text-[#d57a00]' : isBusy ? 'text-[#ff6680]' : 'text-[#14c767]'} />}
         </div>
-        <div className="min-w-0 flex-1">
+        <div className="kpn-car-description min-w-0 flex-1">
           <span className={`inline-flex mb-1 px-2 py-0.5 rounded-full text-[9px] font-bold ${isMaintenance ? 'bg-[#fff0ce] text-[#a85f00]' : isBusy ? 'bg-[#ffe8ed] text-[#ef476f]' : isEV ? 'bg-[#eee8ff] text-[#7258d8]' : 'bg-[#e2f9eb] text-[#109b4b]'}`}>{isMaintenance ? 'กำลังซ่อม' : isBusy ? (charging ? 'กำลังชาร์จ' : 'กำลังใช้งาน') : isEV ? 'รถ EV' : 'พร้อมใช้งาน'}</span>
           <h3 className="text-[18px] font-bold tracking-[-.35px] truncate">{car.plate_number}</h3>
           <p className="text-[11px] text-[#6e7771] truncate">
@@ -565,7 +523,7 @@ function CarSelector({ adminReportCarId }) {
           </p>
           <p className="mt-0.5 text-[10px] text-[#9aa19c] truncate flex items-center gap-1"><Icon icon={isMaintenance ? 'ph:wrench' : driverName ? 'ph:user-circle' : 'ph:map-pin'} width="12" height="12" />{isMaintenance ? (car.maintenanceRecord?.description || 'อยู่ระหว่างตรวจซ่อม') : driverName || logData?.location || 'ยังไม่มีข้อมูลการใช้งาน'}</p>
         </div>
-        <div className="w-[126px] flex-shrink-0 text-right sm:w-[145px]">
+        <div className="kpn-car-activity text-right">
           <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ${isMaintenance ? 'bg-[#fff0ce] text-[#a85f00]' : isBusy ? 'bg-[#ffe7ee] text-[#ed4d75]' : 'bg-[#dffbec] text-[#10a951]'}`}><span className={`w-1.5 h-1.5 rounded-full ${isMaintenance ? 'bg-[#f0a61a]' : isBusy ? 'bg-[#ed4d75]' : 'bg-[#17c965]'}`}/>{isMaintenance ? 'กำลังซ่อม' : isBusy ? 'ไม่ว่าง' : 'ว่างพร้อมใช้'}</span>
           <p className="mt-2 text-[9px] font-medium leading-4 text-[#7f8781]">{activityTimeText || 'ยังไม่มีประวัติการใช้งาน'}</p>
           {isBusy && logData?.start_time && <p className="mt-0.5 font-mono text-[9px] font-bold leading-4 tabular-nums text-[#ed4d75]">{durationLabel} <LiveTripDuration startValue={logData.start_time} /></p>}
@@ -576,7 +534,7 @@ function CarSelector({ adminReportCarId }) {
   }
 
   return (
-    <div className="kpn-screen kpn-home flex min-h-[calc(100dvh-84px)] flex-col bg-[#f8f3fa] font-sarabun pb-0 text-[#241c27] lg:min-h-screen lg:bg-[#f3edf5] lg:pb-10" style={{WebkitFontSmoothing:'antialiased'}}>
+    <div className="kpn-screen kpn-home kpn-home-reference flex min-h-[calc(100dvh-84px)] flex-col bg-[#f8f3fa] font-sarabun pb-0 text-[#241c27] lg:min-h-screen lg:bg-[#f3edf5] lg:pb-10" style={{WebkitFontSmoothing:'antialiased'}}>
       <style>{`
         @keyframes slideUp { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: translateY(0); } }
         .animate-slideUp { animation: slideUp 0.35s cubic-bezier(0.32, 0.72, 0, 1) forwards; }
@@ -588,149 +546,116 @@ function CarSelector({ adminReportCarId }) {
         .hide-scrollbar::-webkit-scrollbar { display:none; }
       `}</style>
 
-      <header className="sticky top-0 z-40 bg-white">
-        <div className="max-w-[620px] lg:max-w-[1280px] mx-auto px-5 lg:px-8 pt-3 pb-2 sm:pt-5 sm:pb-3 lg:py-5 flex items-center justify-between">
-          <div className="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
-            <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-[12px] sm:rounded-[14px] bg-white border border-[#eadfed] p-1 sm:p-1.5 flex items-center justify-center shadow-sm overflow-hidden"><img src="/pea_logo.png" alt="ตราสัญลักษณ์การไฟฟ้าส่วนภูมิภาค PEA" className="w-full h-full object-contain" /></div>
-            <div className="min-w-0"><p className="text-[8px] sm:text-[9px] font-bold text-[#702082] tracking-[.15em]">การไฟฟ้าส่วนภูมิภาค · กำแพงแสน</p><h1 className="text-[17px] sm:text-[21px] font-black tracking-[-.7px] truncate">KPN SMART CAR</h1></div>
+      <header className="kpn-reference-header">
+        <div className="kpn-reference-header-inner">
+          <div className="kpn-reference-brand">
+            <span className="kpn-home-brand-mark"><img src="/pea_logo.png" alt="การไฟฟ้าส่วนภูมิภาค PEA" width="44" height="44" /></span>
+            <div><p className="kpn-reference-brand-name">KPN SMART CAR</p><p className="kpn-reference-branch">กำแพงแสน</p></div>
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => router.push('/dashboard')} className="hidden lg:inline-flex items-center gap-2 rounded-full bg-[#f3eaf5] px-4 py-2.5 text-[13px] font-bold text-[#702082] transition-transform hover:-translate-y-0.5" aria-label="เปิดแดชบอร์ด"><Icon icon="ph:chart-pie-slice-duotone" width="19" height="19" />Dashboard</button>
-            <a href="https://lin.ee/7xXA4J2" target="_blank" rel="noopener noreferrer" className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-full flex items-center justify-center text-black active:scale-90 transition-transform" aria-label="ติดต่อผ่าน LINE">
-              <Icon icon="ph:chat-circle-dots-bold" width="27" height="27" />
-              <span className="absolute top-1 right-1 w-3 h-3 rounded-full bg-[#ffdd00] border-2 border-white"/>
-            </a>
-          </div>
+          <a href="https://lin.ee/7xXA4J2" target="_blank" rel="noopener noreferrer" className="kpn-home-contact kpn-reference-contact" aria-label="ติดต่อผู้ดูแลผ่าน LINE">
+            <Icon icon="ph:chat-circle-dots" width="23" height="23" />
+          </a>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-[620px] flex-1 flex-col overflow-hidden bg-white lg:max-w-[1280px] lg:rounded-[30px] lg:shadow-[0_14px_45px_rgba(75,21,96,.10)]">
-        <section className="kpn-home-guides">
-          <div ref={bannerViewportRef}
-            onTouchStart={(e) => { bannerTouchStartRef.current = e.touches[0]?.clientX ?? null }}
-            onTouchEnd={(e) => {
-              if (bannerTouchStartRef.current === null) return
-              const endX = e.changedTouches[0]?.clientX ?? bannerTouchStartRef.current
-              const distance = bannerTouchStartRef.current - endX
-              bannerTouchStartRef.current = null
-              if (Math.abs(distance) < 35) return
-              const nextPosition = Math.max(0, Math.min(BANNER_SLIDE_COUNT + 1, bannerPositionRef.current + (distance > 0 ? 1 : -1)))
-              moveBannerTo(nextPosition, true)
-            }}
-            className="overflow-hidden touch-pan-y lg:px-6 lg:pt-6">
-          <div ref={bannerRef} onTransitionEnd={(e) => {
-            if (e.target !== e.currentTarget || e.propertyName !== 'transform') return
-            if (bannerPositionRef.current === 0) moveBannerTo(BANNER_SLIDE_COUNT, false)
-            if (bannerPositionRef.current === BANNER_SLIDE_COUNT + 1) moveBannerTo(1, false)
-          }} className="flex gap-3 px-5 lg:px-0 opacity-0 will-change-transform">
-            {loopedBannerSlides.map((slide, index) => (
-              <article key={`${slide.title}-${index}`} className="kpn-hero relative overflow-hidden h-[128px] sm:h-[150px] lg:h-[210px] min-w-[90%] sm:min-w-[88%] lg:min-w-full rounded-[19px] sm:rounded-[22px] lg:rounded-[26px] px-5 sm:px-6 lg:px-10 py-3 sm:py-4 lg:py-7 text-white" style={{background:slide.background, boxShadow:'0 8px 24px rgba(73,20,88,.16)'}}>
-                <div className="kpn-hero-decoration absolute -left-20 -top-20 w-52 h-52 rounded-full border border-white/20"/>
-                <div className="kpn-hero-decoration absolute -right-12 -bottom-20 w-48 h-48 rounded-full bg-white/10"/>
-                <div className="relative z-10 max-w-[70%]">
-                  <p className="text-[8px] sm:text-[9px] font-bold tracking-[.16em] text-[#ffea6a] mb-1">{slide.eyebrow}</p>
-                  <h2 className="text-[18px] sm:text-[23px] lg:text-[32px] font-bold leading-[1.1] tracking-[-.7px]">{slide.title}<br/><span className="text-[#ffea4d] text-[14px] sm:text-[18px] lg:text-[23px]">{slide.accent}</span></h2>
-                  <button onClick={() => setSelectedNews(slide.guideType === 'overview' ? systemOverviewGuide : {...newsItems[slide.detailIndex], index:slide.detailIndex})} className="kpn-lime-chip mt-1.5 sm:mt-2 bg-[#ffdd00] text-[#4b156d] rounded-full px-3.5 sm:px-4 py-1 sm:py-1.5 text-[9px] sm:text-[10px] font-bold active:scale-95 transition-transform inline-flex items-center gap-1.5"><Icon icon="ph:arrow-right-bold" width="11" height="11" />{slide.button}</button>
-                </div>
-                <div className="absolute right-3 bottom-0 w-[38%] h-full flex items-center justify-center float-car">
-                  <div className="w-16 h-16 sm:w-22 sm:h-22 rounded-full shadow-[0_12px_28px_rgba(37,5,49,.3)] flex items-center justify-center rotate-[-5deg]" style={{background:slide.iconBg,color:slide.iconColor}}><Icon icon={slide.icon} width="44" height="44" /></div>
-                </div>
-              </article>
-            ))}
+      <main className="kpn-reference-main">
+        <section className="kpn-reference-overview" aria-labelledby="fleet-home-title">
+          <div className="kpn-reference-intro">
+            <div><h1 id="fleet-home-title">รถส่วนกลาง</h1><p>พร้อมใช้ <strong>{availableCars.length}</strong> จาก {cars.length} คัน</p></div>
+            <span className="kpn-reference-live"><span />สถานะล่าสุด</span>
           </div>
-          </div>
-          <div className="flex justify-center gap-2 py-2 sm:py-2.5 lg:py-4">{bannerSlides.map((slide, index) => <button key={slide.title} onClick={() => moveBannerTo(index + 1, true)} aria-label={`ไปแบนเนอร์หน้า ${index + 1}`} className={`h-1.5 rounded-full transition-all ${activeBanner === index ? 'w-5 sm:w-6 bg-[#702082]' : 'w-1.5 sm:w-2 bg-[#d9cddd]'}`}/>)}</div>
-        </section>
 
-        <section className="kpn-home-stats pb-3 sm:pb-4">
-          <div className="flex gap-2 sm:gap-3 overflow-x-auto hide-scrollbar px-5 lg:px-6 pb-2 lg:grid lg:grid-cols-5 lg:overflow-visible">
-            {[
-              {label:'รถทั้งหมด', value:cars.length, sub:'ในระบบ', icon:'ph:car-profile-duotone', accent:'#702082'},
-              {label:'พร้อมใช้งาน', value:availableCars.length, sub:'คัน', icon:'ph:check-circle-duotone', accent:'#8b3c98'},
-              {label:'กำลังใช้งาน', value:busyCars.length, sub:'คัน', icon:'ph:steering-wheel-duotone', accent:'#d29f00'},
-              {label:'กำลังซ่อม', value:maintenanceCars.length, sub:'คัน', icon:'ph:wrench-duotone', accent:'#c26b00'},
-              {label:'รถ EV', value:evCars.length, sub:'คัน', icon:'ph:lightning-duotone', accent:'#702082'}
-            ].map(stat => <div key={stat.label} className="kpn-home-stat min-w-[118px] sm:min-w-[138px] lg:min-w-0 h-[82px] sm:h-[96px] lg:h-[110px] bg-white rounded-[16px] sm:rounded-[19px] p-2.5 sm:p-3 lg:p-4 border border-[#eee3f1]" style={{boxShadow:'0 6px 22px rgba(91,35,104,.08)'}}><div className="flex items-center gap-1.5 sm:gap-2 text-[9px] sm:text-[11px] font-bold whitespace-nowrap"><span className="w-5 h-5 sm:w-6 sm:h-6 rounded-[7px] sm:rounded-[8px] bg-[#f5edf7] flex items-center justify-center"><Icon icon={stat.icon} width="14" height="14" style={{color:stat.accent}} /></span>{stat.label}</div><p className="mt-1 sm:mt-1.5 text-[18px] sm:text-[21px] lg:text-[28px] font-bold leading-tight" style={{color:stat.accent}}>{stat.value} <span className="text-[10px] sm:text-[12px]">{stat.sub}</span></p><p className="mt-0.5 text-[8px] sm:text-[10px] text-[#8b7f8e] flex items-center gap-1"><Icon icon="ph:lightning-fill" width="9" height="9" className="text-[#d3a900]"/>PEA Fleet</p></div>)}
+          <div className="kpn-home-search kpn-reference-search">
+            <Icon icon="ph:magnifying-glass" width="23" height="23" aria-hidden="true" />
+            <input
+              type="search"
+              value={carSearch}
+              onChange={event => setCarSearch(event.target.value)}
+              placeholder="ค้นหาทะเบียนรถ"
+              aria-label="ค้นหารถด้วยทะเบียน รุ่น หรือแผนก"
+              autoComplete="off"
+              enterKeyHint="search"
+            />
+            {carSearch && <button type="button" onClick={() => setCarSearch('')} aria-label="ล้างคำค้นหา"><Icon icon="ph:x" width="18" height="18" /></button>}
           </div>
-        </section>
 
-        <section className="kpn-home-news relative pt-3 sm:pt-4 pb-8 sm:pb-9 overflow-hidden" style={{background:'linear-gradient(145deg,#f5f6ff 0%,#eef1ff 58%,#f7ffd9 135%)'}}>
-          <div className="absolute -right-24 bottom-0 w-80 h-80 rounded-full border border-white/35"/>
-          <div className="relative px-5 flex items-center justify-between mb-3 sm:mb-4">
-            <div className="flex items-center gap-2.5 sm:gap-3"><span className="w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-[#080d1b] text-[#c9ff48] flex items-center justify-center shadow-[0_9px_22px_rgba(8,13,27,.18)]"><Icon icon="ph:newspaper-clipping-duotone" width="22" height="22" /></span><div><h2 className="text-[20px] sm:text-[20px] font-bold leading-tight text-[#4b1560]">ประกาศและข่าวสาร</h2><p className="text-[9px] sm:text-[10px] text-[#765c7c]">ข้อมูลสำคัญจากระบบ KPN Smart Car</p></div></div>
-            <button onClick={() => setNewsExpanded(value => !value)} className="flex items-center gap-1.5 text-[11px] font-bold active:scale-95 transition-transform" aria-expanded={newsExpanded} aria-controls="pea-news-content">
-              <span className="w-7 h-7 rounded-full bg-white/90 flex items-center justify-center shadow-sm">4</span>
-              <Icon icon={newsExpanded ? 'ph:caret-up-bold' : 'ph:caret-down-bold'} width="20" height="20" />
+          <div className="kpn-reference-quick-links">
+            <button type="button" className="kpn-reference-tile kpn-reference-fleet-tile" onClick={showFleetInventory}>
+              <span>รถทั้งหมด</span>
+              <span className="kpn-reference-tile-caption">{cars.length} คันในระบบ</span>
+              {heroImageSrc
+                ? <img src={heroImageSrc} alt="" width="320" height="200" decoding="async" className="kpn-reference-tile-car" />
+                : <Icon icon="ph:car-profile" width="86" height="86" className="kpn-reference-tile-car-fallback" aria-hidden="true" />}
+            </button>
+            <button type="button" className="kpn-reference-tile kpn-reference-guide-tile" onClick={() => setSelectedNews(systemOverviewGuide)}>
+              <span>คู่มือใช้งาน</span>
+              <span className="kpn-reference-tile-caption">รู้ก่อนใช้รถส่วนกลาง</span>
+              <Icon icon="ph:book-open" width="49" height="49" aria-hidden="true" />
             </button>
           </div>
-          {newsExpanded && <div id="pea-news-content" className="animate-fadeIn">
-          <div ref={newsRef} onScroll={(e) => {
-            const track = e.currentTarget
-            const center = track.scrollLeft + track.clientWidth / 2
-            const items = Array.from(track.children)
-            const nearest = items.reduce((best, item, index) => Math.abs((item.offsetLeft + item.offsetWidth / 2) - center) < best.distance ? {index, distance:Math.abs((item.offsetLeft + item.offsetWidth / 2) - center)} : best, {index:0, distance:Infinity})
-            setActiveNews(nearest.index)
-          }} className="relative flex gap-3 overflow-x-auto snap-x snap-mandatory hide-scrollbar px-5 lg:px-6 pb-2 lg:grid lg:grid-cols-2 lg:overflow-visible">
-            {newsItems.map((news, index) => (
-              <article key={news.title} className="snap-center min-w-[90%] sm:min-w-[88%] lg:min-w-0 bg-white rounded-[21px] sm:rounded-[25px] px-4 sm:px-5 py-4 sm:py-5 border border-[#eee3f1]" style={{boxShadow:'0 9px 28px rgba(91,35,104,.09)'}}>
-                <div className="flex items-center justify-between gap-3 mb-2 sm:mb-3"><div className="flex items-center gap-2 min-w-0"><span className="w-9 h-9 sm:w-10 sm:h-10 rounded-[11px] sm:rounded-[12px] flex items-center justify-center flex-shrink-0" style={{background:news.iconBg,color:news.iconColor}}><Icon icon={news.icon} width="21" height="21" /></span><div className="min-w-0"><span className="block text-[15px] sm:text-[17px] font-bold truncate">{news.title}</span><span className="text-[8px] sm:text-[9px] text-[#919793]">ข่าวที่ {index + 1} จาก 4</span></div></div><span className="bg-[#ffad2f] rounded-full px-2.5 sm:px-3 py-1 text-[9px] sm:text-[10px] font-bold whitespace-nowrap">{news.badge}</span></div>
-                <p className="text-[12px] sm:text-[14px] leading-[1.55] sm:leading-[1.65] min-h-[56px] sm:min-h-[70px]">{news.copy}</p>
-                <button onClick={() => setSelectedNews({...news, index})} className="mt-1.5 sm:mt-2 text-[11px] sm:text-[12px] font-semibold text-[#702082] underline underline-offset-2 inline-flex items-center gap-1">{news.meta} · อ่านเพิ่มเติม <Icon icon="ph:arrow-right" width="12" height="12" /></button>
-              </article>
+
+          <div className="kpn-reference-filter-bar" role="group" aria-label="กรองรายการรถตามสถานะ">
+            {[
+              { value: 'all', label: 'ทั้งหมด', count: cars.length },
+              { value: 'available', label: 'พร้อมใช้', count: availableCars.length },
+              { value: 'busy', label: 'ใช้งาน', count: busyCars.length },
+              { value: 'maintenance', label: 'ซ่อม', count: maintenanceCars.length },
+            ].map(filter => (
+              <button type="button" key={filter.value} className={'kpn-reference-filter' + (fleetStatusFilter === filter.value ? ' is-active' : '')}
+                aria-pressed={fleetStatusFilter === filter.value} onClick={() => setFleetStatusFilter(filter.value)}>
+                {filter.value !== 'all' && <span className={'kpn-reference-status-dot is-' + filter.value} />}
+                <span>{filter.label}</span><span className="kpn-reference-filter-count">{filter.count}</span>
+              </button>
             ))}
           </div>
-          <div className="relative flex justify-center gap-1.5 mt-2 sm:mt-3 lg:hidden">{[0,1,2,3].map((index) => <button key={index} onClick={() => { const track = newsRef.current; const item = track?.children[index]; if (track && item) track.scrollTo({left:item.offsetLeft - (track.clientWidth - item.offsetWidth) / 2,behavior:'smooth'}) }} aria-label={`ไปข่าวหน้า ${index + 1}`} className={`h-1.5 rounded-full transition-all ${activeNews === index ? 'w-5 bg-[#702082]' : 'w-1.5 bg-white/90'}`}/>)}</div>
+
+          <button type="button" className="kpn-reference-signature-notice" onClick={() => setSelectedNews({ ...newsItems[0], index: 0 })}>
+            <Icon icon="ph:calendar-blank" width="22" height="22" aria-hidden="true" />
+            <span>{isSignaturePeriod ? 'ลงชื่อรอบเดือน' : 'ลงชื่อรอบใหม่'} <strong>{isSignaturePeriod ? signaturePeriod : signatureStartDate}</strong></span>
+            <Icon icon="ph:caret-right" width="17" height="17" aria-hidden="true" />
+          </button>
+        </section>
+
+        <section ref={inventoryRef} id="fleet-inventory" className="kpn-home-inventory kpn-reference-inventory" aria-labelledby="fleet-inventory-title">
+          <div className="kpn-reference-section-heading">
+            <h2 id="fleet-inventory-title">รายการรถ</h2>
+            {(hasCarSearch || fleetStatusFilter !== 'all')
+              ? <button type="button" onClick={clearFleetFilters}>ดูทั้งหมด <Icon icon="ph:arrow-up-right" width="15" height="15" /></button>
+              : <span>{cars.length} คัน</span>}
+          </div>
+          {(hasCarSearch || fleetStatusFilter !== 'all' || isCarSearchPending) && <div className="kpn-reference-results" role="status" aria-live="polite">
+            <span>แสดง {displayedCars.length} จาก {cars.length} คัน</span>
+            <span>{isCarSearchPending ? 'กำลังค้นหา…' : hasCarSearch ? 'เรียงจากตรงที่สุด' : 'ตามสถานะที่เลือก'}</span>
+          </div>}
+          {cars.length === 0
+            ? <div className="kpn-reference-empty"><Icon icon="ph:car-profile" width="44" height="44" /><h3>ยังไม่มีรถในระบบ</h3><p>รายการรถจะแสดงที่นี่เมื่อมีการเพิ่มรถ</p></div>
+            : displayedCars.length === 0
+              ? <div className="kpn-reference-empty"><Icon icon="ph:magnifying-glass" width="40" height="40" /><h3>ไม่พบรถที่ตรงกัน</h3><p>ลองค้นหาทะเบียน รุ่น หรือแผนก หรือเปลี่ยนสถานะ</p><button type="button" onClick={clearFleetFilters}>แสดงรถทั้งหมด</button></div>
+              : <div className="kpn-car-grid">{displayedCars.map(renderCarRow)}</div>}
+          <p className="kpn-reference-inventory-note">สแกน QR ประจำรถเมื่อต้องการนำรถออกหรือคืนรถ</p>
+        </section>
+
+        <section className="kpn-reference-announcements" aria-labelledby="fleet-news-title">
+          <div className="kpn-reference-section-heading">
+            <h2 id="fleet-news-title">ข่าวสารและคำแนะนำ</h2>
+            <button type="button" onClick={() => setNewsExpanded(value => !value)} aria-expanded={newsExpanded} aria-controls="pea-news-content">
+              {newsExpanded ? 'ย่อ' : 'ดูทั้งหมด'}<Icon icon={newsExpanded ? 'ph:caret-up' : 'ph:caret-down'} width="16" height="16" />
+            </button>
+          </div>
+          {newsExpanded && <div id="pea-news-content" className="kpn-reference-news-list">
+            {newsItems.map((news, index) => (
+              <button type="button" key={news.title} className="kpn-reference-news-item" onClick={() => setSelectedNews({ ...news, index })}>
+                <span className="kpn-reference-news-icon"><Icon icon={news.icon} width="21" height="21" /></span>
+                <span><strong>{news.title}</strong><span>{news.copy}</span></span>
+                <Icon icon="ph:caret-right" width="16" height="16" aria-hidden="true" />
+              </button>
+            ))}
           </div>}
         </section>
 
-        <section className="kpn-home-inventory relative -mt-6 sm:-mt-7 bg-white rounded-t-[32px] px-5 lg:px-6 pt-6 pb-4">
-          <div className="flex items-center justify-between"><div className="flex items-center gap-2"><h2 className="text-[25px] font-bold tracking-[-.7px] text-[#4b1560]">รายการรถ</h2><Icon icon="ph:info-duotone" width="21" height="21" className="text-[#702082]" /></div><button onClick={() => router.push('/dashboard')} className="w-10 h-10 rounded-full bg-[#f3eaf5] text-[#702082] flex items-center justify-center" aria-label="เปิดแดชบอร์ด"><Icon icon="ph:chart-pie-slice-duotone" width="22" height="22" /></button></div>
-          <div className="kpn-home-search mt-4 rounded-[22px] border border-[#e7eaf1] bg-[linear-gradient(135deg,#f1edff_0%,#ffffff_52%,#f2ffe1_100%)] p-1.5 shadow-[0_10px_28px_rgba(42,35,74,.09)] transition-shadow focus-within:shadow-[0_12px_34px_rgba(85,71,247,.16)]">
-            <div className="relative flex items-center rounded-[17px] bg-white">
-              <span className="pointer-events-none absolute left-2.5 flex h-10 w-10 items-center justify-center rounded-[13px] bg-[#c9ff48] text-[#101522] shadow-[0_6px_16px_rgba(174,235,36,.24)]">
-                <Icon icon="ph:magnifying-glass-bold" width="21" height="21" />
-              </span>
-              <input
-                type="search"
-                value={carSearch}
-                onChange={event => setCarSearch(event.target.value)}
-                placeholder="ค้นหาทะเบียน รุ่น หรือแผนก"
-                aria-label="ค้นหารถด้วยทะเบียน รุ่น หรือแผนก"
-                autoComplete="off"
-                enterKeyHint="search"
-                className="h-14 w-full appearance-none rounded-[17px] border-0 bg-transparent pl-[60px] pr-12 text-[16px] font-semibold text-[#202636] outline-none placeholder:text-[14px] placeholder:font-medium placeholder:text-[#969dad] focus:ring-0 [&::-webkit-search-cancel-button]:hidden"
-              />
-              {carSearch && <button type="button" onClick={() => setCarSearch('')} className="absolute right-2.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[#f0edf3] text-[#765c7c] transition-all active:scale-90" aria-label="ล้างคำค้นหา"><Icon icon="ph:x-bold" width="14" height="14" /></button>}
-            </div>
-          </div>
-          <div className="flex items-center justify-between mt-3 mb-1 text-[11px] font-semibold text-[#687083]">
-            <span className="rounded-full bg-[#f2f4f8] px-2.5 py-1">{hasCarSearch ? `พบ ${searchedCars.length} จาก ${cars.length} คัน` : `${cars.length} รายการ`}</span>
-            <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-1">{isCarSearchPending && <span className="h-3 w-3 animate-spin rounded-full border-2 border-[#d9cadd] border-t-[#5547f7]" />}{hasCarSearch ? <><Icon icon="ph:magic-wand-duotone" width="15" height="15" className="text-[#5547f7]" />เรียงจากตรงที่สุด</> : 'สถานะล่าสุด'}</span>
-          </div>
-          {cars.length === 0 ? <div className="py-14 text-center text-[#939b95]"><Icon icon="ph:car-profile-duotone" width="52" height="52" className="mx-auto mb-2"/><p>ยังไม่มีรถในระบบ</p></div> : displayedCars.length === 0 ? <div className="py-12 text-center text-[#838b86]"><span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f3eaf5] text-[#702082]"><Icon icon="ph:magnifying-glass-duotone" width="30" height="30" /></span><p className="mt-3 text-[14px] font-bold text-[#4b1560]">ไม่พบรถที่ค้นหา</p><p className="mt-1 text-[11px] text-[#929994]">ลองพิมพ์ทะเบียน รุ่น หรือชื่อแผนกใหม่อีกครั้ง</p><button type="button" onClick={() => setCarSearch('')} className="mt-4 rounded-full bg-[#702082] px-4 py-2 text-[11px] font-bold text-white">แสดงรถทั้งหมด</button></div> : <div className="lg:grid lg:grid-cols-2 lg:gap-x-8">{displayedCars.map(renderCarRow)}</div>}
-          <p className="text-center text-[10px] text-[#b5bcb7] mt-5">PEA Fleet System v2.26 · เปิดใช้งาน {activeCars.length} คัน</p>
-        </section>
-
-        <footer className="mt-auto bg-white px-5 pb-7 pt-2 lg:px-6">
-          <a
-            href="https://github.com/kijnaphat"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="kpn-home-credit group flex items-center justify-between gap-4 rounded-[22px] border border-[#eadfed] bg-gradient-to-r from-[#faf5fb] to-[#fffbea] px-4 py-4 transition-all active:scale-[.98]"
-            aria-label="เปิด GitHub Profile ของ Kijnaphat Suksod"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="w-11 h-11 rounded-[14px] bg-[#702082] text-[#ffdd00] flex items-center justify-center flex-shrink-0 shadow-sm">
-                <Icon icon="ph:github-logo-fill" width="24" height="24" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold tracking-[.12em] text-[#702082]">DEVELOPED BY</p>
-                <p className="text-[16px] font-bold text-[#2d2030] truncate">Kijnaphat Suksod</p>
-                <p className="text-[11px] text-[#817385]">github.com/kijnaphat · Profile</p>
-              </div>
-            </div>
-            <Icon icon="ph:arrow-up-right-bold" width="20" height="20" className="text-[#702082] flex-shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          </a>
+        <footer className="kpn-reference-footer">
+          <span>PEA Fleet System · เปิดใช้งาน {activeCars.length} คัน</span>
+          <a href="https://github.com/kijnaphat" target="_blank" rel="noopener noreferrer" className="kpn-home-credit" aria-label="เปิด GitHub Profile ของ Kijnaphat Suksod">Kijnaphat Suksod <Icon icon="ph:arrow-up-right" width="12" height="12" /></a>
         </footer>
       </main>
 
@@ -839,155 +764,39 @@ function CarSelector({ adminReportCarId }) {
       )}
 
       {/* ── Modal รายละเอียดรถแบบขยาย (แบบ Full Screen เหมือนหน้าฟอร์ม ไม่ต้องเลื่อนจอ) ── */}
-      {carDetailModal && (() => {
-        const { car, logData } = carDetailModal
-        const carImageSrc = getCarImage(car, 'hero')
-        const isBusy = car.status === 'busy'
-        const isMaintenance = car.status === 'maintenance'
-        const driverName = isMaintenance ? car.maintenanceRecord?.reported_by?.full_name : logData?.driver_name
-        const isEV = car.fuel_type?.toUpperCase() === 'EV' || car.car_type?.toUpperCase().includes('EV')
-        const activityTimeText = isMaintenance
-          ? formatTripDateTime(car.maintenanceRecord?.reported_at, 'แจ้งซ่อม')
-          : isBusy
-          ? formatTripDateTime(logData?.start_time, 'ออก')
-          : formatTripDateTime(logData?.end_time, 'คืนล่าสุด')
-        const durationText = isBusy || isMaintenance ? null : formatTripDuration(logData?.start_time, logData?.end_time)
-        const distance = isMaintenance ? null : getTripDistance(logData)
-        const hasDuration = !isMaintenance && Boolean(logData?.start_time && (isBusy || logData?.end_time))
-        const charging = isChargeTrip(logData, car)
-        const durationLabel = isBusy ? (charging ? 'ระยะเวลาชาร์จปัจจุบัน' : 'ระยะเวลาที่ใช้งานมา') : (charging ? 'ระยะเวลาชาร์จครั้งล่าสุด' : 'ระยะเวลาใช้งานครั้งล่าสุด')
-
-        return (
-          <div className="car-detail-modal fixed inset-0 z-[999] overflow-hidden bg-[#f4f6fb] animate-slideUp">
-            <div className="mx-auto flex h-full min-h-0 w-full max-w-[760px] flex-col overflow-hidden bg-[#f4f6fb]">
-              {/* ภาพรถขยายตามพื้นที่ว่าง ขณะที่ส่วนข้อมูลสูงเท่าที่จำเป็น */}
-              <section className="car-detail-hero relative min-h-[200px] flex-1 overflow-hidden bg-[linear-gradient(180deg,#91cdf6_0%,#78b8ed_56%,#4b1560_100%)]">
-                {carImageSrc ? (
-                  <img src={carImageSrc} alt={car.car_type} decoding="async"
-                    className={`absolute inset-0 h-full w-full object-cover object-[center_42%] ${!car.isActivated ? 'grayscale opacity-45' : ''}`} />
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center"><Icon icon="ph:car-profile-duotone" width="152" height="152" className="text-white/70" /></div>
-                )}
-                <div className="absolute inset-0" style={{background:'linear-gradient(180deg, transparent 0%, transparent 58%, rgba(0,0,0,.68) 100%)'}} />
-                <div className="absolute inset-x-0 top-0 flex items-center justify-between px-4 pt-3 text-white">
-                  <button onClick={() => setCarDetailModal(null)} className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/30 px-3 py-2 text-[14px] font-bold backdrop-blur-md active:scale-95 transition-transform" aria-label="กลับไปหน้ารายการรถ">
-                    <Icon icon="ph:caret-left-bold" width="20" height="20" /> กลับ
-                  </button>
-                  <button onClick={() => window.open(`/report?car_id=${car.id}`,'_blank')} className="flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-black/30 text-white backdrop-blur-md active:scale-90 transition-transform" aria-label="พิมพ์รายงานรถ">
-                    <Icon icon="ph:printer-duotone" width="24" height="24" />
-                  </button>
-                </div>
-                <div className="absolute inset-x-0 bottom-0 px-4 pb-4 text-white">
-                  <p className="mb-1 text-[13px] font-medium text-white/90 truncate">{car.model || 'ยานพาหนะ'} · {car.car_type}</p>
-                  <div className="flex items-end justify-between gap-3">
-                    <h1 className="min-w-0 truncate text-[29px] sm:text-[36px] font-bold tracking-[-1px] leading-none">{car.plate_number}</h1>
-                    <span className={`mb-0.5 inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px] font-bold shadow-lg ${isMaintenance ? 'bg-[#f0a61a] text-white' : !car.isActivated ? 'bg-white/25 text-white' : isBusy ? 'bg-[#ff4438] text-white' : 'bg-[#dff8e8] text-[#176a37]'}`}>
-                      <span className={`h-2 w-2 rounded-full ${isMaintenance ? 'bg-[#fff1b8]' : isBusy ? 'bg-[#ffb5ad] animate-pulse' : 'bg-[#34c759]'}`} />
-                      {isMaintenance ? 'กำลังซ่อม' : !car.isActivated ? 'Inactive' : isBusy ? (charging ? 'กำลังชาร์จ' : 'ใช้งานอยู่') : 'ว่างพร้อมใช้'}
-                    </span>
-                  </div>
-                </div>
-              </section>
-
-              {/* สรุปข้อมูลในหน้าจอเดียว โดยไม่ต้องเลื่อน */}
-              <main className="relative -mt-3 flex shrink-0 flex-col rounded-t-[24px] bg-[#f4f6fb] px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-2 sm:px-5">
-                <div className="mx-auto mb-2 h-1 w-10 shrink-0 rounded-full bg-[#ccd1dc]" />
-                <section className="car-detail-summary relative flex shrink-0 items-center justify-between gap-3 overflow-hidden rounded-[18px] bg-[#080d1b] px-3.5 py-2.5 text-white shadow-[0_12px_28px_rgba(8,13,27,.18)]">
-                  <div className="absolute -right-12 -bottom-20 h-40 w-40 rounded-full border-[18px] border-white/10" />
-                  <div className="relative flex min-w-0 items-center gap-2.5">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[#c9ff48] text-[#080d1b]">
-                      <Icon icon={isMaintenance ? 'ph:wrench-duotone' : isBusy ? 'ph:steering-wheel-duotone' : 'ph:car-profile-duotone'} width="27" height="27" />
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[9px] font-bold tracking-[.12em] text-[#c9ff48]">KPN SMART CAR</p>
-                      <h2 className="truncate text-[17px] font-bold leading-tight">{isMaintenance ? 'ข้อมูลการแจ้งซ่อม' : isBusy ? 'ข้อมูลการใช้งาน' : 'รายละเอียดรถยนต์'}</h2>
-                    </div>
-                  </div>
-                  <div className="relative flex max-w-[48%] items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-2.5 py-1.5 text-[9px] font-semibold text-white/90">
-                    <Icon icon="ph:clock-duotone" width="15" height="15" className="shrink-0 text-[#c9ff48]" />
-                    <span className="truncate">{activityTimeText || 'ยังไม่มีประวัติ'}</span>
-                  </div>
-                </section>
-
-                <section className="mt-2 flex shrink-0 flex-col rounded-[18px] border border-[#e7eaf1] bg-white p-2.5 shadow-[0_7px_18px_rgba(20,28,50,.06)]">
-                  <div className="mb-1.5 flex shrink-0 items-center justify-between gap-2 px-1 text-[#5547f7]">
-                    <div className="flex items-center gap-1.5"><Icon icon={isMaintenance ? 'ph:wrench-duotone' : 'ph:info-duotone'} width="20" height="20" /><h3 className="text-[15px] font-bold">{isMaintenance ? 'รายละเอียดการซ่อม' : 'รายละเอียดการใช้งาน'}</h3></div>
-                    <span className="text-[9px] font-semibold text-[#8c94a7]">ข้อมูลล่าสุด</span>
-                  </div>
-                  <div className="car-detail-grid grid grid-cols-2 gap-2">
-                    {isMaintenance ? <>
-                      <div className="flex gap-2.5 rounded-[15px] border border-[#f1d7a4] bg-[#fffaf0] p-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#f2d08d] bg-[#fff1cf] text-[#b56700]"><Icon icon="ph:warning-duotone" width="23" height="23" /></div>
-                        <div className="min-w-0"><p className="text-[11px] font-medium text-[#8e7650]">ประเภทปัญหา</p><p className="mt-0.5 text-[16px] font-bold text-[#5d3908]">{car.maintenanceRecord?.maintenance_issue_categories?.name || 'อยู่ระหว่างตรวจซ่อม'}</p></div>
-                      </div>
-                      <div className="flex gap-2.5 rounded-[15px] border border-[#f1d7a4] bg-[#fffaf0] p-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#f2d08d] bg-[#fff1cf] text-[#b56700]"><Icon icon="ph:note-pencil-duotone" width="23" height="23" /></div>
-                        <div className="min-w-0"><p className="text-[11px] font-medium text-[#8e7650]">อาการที่แจ้ง</p><p className="mt-0.5 text-[15px] font-bold leading-snug text-[#5d3908]">{car.maintenanceRecord?.description || 'ไม่มีรายละเอียดเพิ่มเติม'}</p></div>
-                      </div>
-                      <div className="flex gap-2.5 rounded-[15px] border border-[#eee3f1] bg-[#fcfaff] p-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#dce8f4] bg-[#eff8ff] text-[#702082]"><Icon icon="ph:user-circle-duotone" width="24" height="24" /></div>
-                        <div className="min-w-0"><p className="text-[11px] font-medium text-[#8e8e93]">ผู้แจ้งซ่อม</p><p className="mt-0.5 truncate text-[16px] font-bold text-[#4b1560]">{driverName || 'ไม่พบข้อมูลผู้แจ้ง'}</p></div>
-                      </div>
-                      <div className="flex gap-2.5 rounded-[15px] border border-[#eee3f1] bg-[#fcfaff] p-2.5">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#eadfed] bg-[#f8f3fa] text-[#8e8e93]"><Icon icon="ph:clock-duotone" width="23" height="23" /></div>
-                        <div className="min-w-0"><p className="text-[11px] font-medium text-[#8e8e93]">วัน–เวลาที่แจ้งซ่อม</p><p className="mt-0.5 text-[16px] font-bold text-[#4b1560]">{activityTimeText || 'ไม่พบข้อมูลเวลา'}</p></div>
-                      </div>
-                    </> : <>
-                    <div className="flex gap-2.5 rounded-[15px] border border-[#eee3f1] bg-[#fcfaff] p-2.5">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#dce8f4] bg-[#eff8ff] text-[#702082]"><Icon icon="ph:user-circle-duotone" width="24" height="24" /></div>
-                      <div className="min-w-0"><p className="text-[11px] font-medium text-[#8e8e93]">ผู้ขับขี่</p><p className="mt-0.5 truncate text-[16px] font-bold text-[#4b1560]">{driverName || 'ไม่มีข้อมูลผู้ขับ'}</p></div>
-                    </div>
-                    <div className="flex gap-2.5 rounded-[15px] border border-[#eee3f1] bg-[#fcfaff] p-2.5">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#ebd7ff] bg-[#faf5ff] text-[#8b3c98]"><Icon icon="ph:briefcase-duotone" width="23" height="23" /></div>
-                      <div className="min-w-0"><p className="text-[11px] font-medium text-[#8e8e93]">ประเภทงาน / สถานที่</p><p className="mt-0.5 text-[15px] font-bold leading-snug text-[#4b1560]">{logData?.location || 'ไม่ระบุงาน'}</p></div>
-                    </div>
-                    {activityTimeText && <div className="flex gap-2.5 rounded-[15px] border border-[#eee3f1] bg-[#fcfaff] p-2.5">
-                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${isBusy ? 'border-[#c8f0d7] bg-[#effcf3] text-[#24a850]' : 'border-[#eadfed] bg-[#f8f3fa] text-[#8e8e93]'}`}><Icon icon={isBusy ? 'ph:clock-duotone' : 'ph:clock-counter-clockwise-duotone'} width="23" height="23" /></div>
-                      <div className="min-w-0"><p className="text-[11px] font-medium text-[#8e8e93]">{isBusy ? 'วัน–เวลาที่นำรถออก' : 'วัน–เวลาที่คืนรถครั้งล่าสุด'}</p><p className="mt-0.5 text-[16px] font-bold text-[#4b1560]">{activityTimeText}</p></div>
-                    </div>}
-                    {!isBusy && distance !== null && <div className="flex gap-2.5 rounded-[15px] border border-[#eee3f1] bg-[#fcfaff] p-2.5">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#dce8f4] bg-[#eff8ff] text-[#386b9b]"><Icon icon="ph:road-horizon-duotone" width="23" height="23" /></div>
-                      <div className="min-w-0"><p className="text-[11px] font-medium text-[#8e8e93]">การใช้งานครั้งล่าสุด</p><p className="mt-0.5 text-[14px] font-bold text-[#4b1560]">{distance.toLocaleString('th-TH')} กม.{hasDuration ? ` · ${durationText}` : ''}</p></div>
-                    </div>}
-                    {hasDuration && (isBusy || distance === null) && <div className="flex gap-2.5 rounded-[15px] border border-[#eee3f1] bg-[#fcfaff] p-2.5">
-                      <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border ${isBusy ? 'border-[#ffd1ce] bg-[#fff2f1] text-[#ed4d75]' : 'border-[#eadfed] bg-[#f8f3fa] text-[#702082]'}`}><Icon icon="ph:timer-duotone" width="23" height="23" /></div>
-                      <div className="min-w-0"><p className="text-[11px] font-medium text-[#8e8e93]">{durationLabel}</p><p className={`mt-0.5 font-mono text-[16px] font-bold tabular-nums ${isBusy ? 'text-[#ed4d75]' : 'text-[#4b1560]'}`}>{isBusy ? <LiveTripDuration startValue={logData.start_time} /> : durationText}</p></div>
-                    </div>}
-                    </>}
-                  </div>
-                </section>
-
-                <div className={`car-detail-actions mt-2 grid shrink-0 gap-2 ${isHomeAdmin ? (driverName && car.driverPosition !== 'ผจก.' ? 'grid-cols-3' : 'grid-cols-2') : (driverName && car.driverPosition !== 'ผจก.' ? 'grid-cols-2' : 'grid-cols-1')}`}>
-                  <button onClick={() => window.open(`/report?car_id=${car.id}`,'_blank')} className="min-w-0 rounded-[14px] border border-[#dfe3ed] bg-white px-2 py-2.5 text-[12px] font-bold text-[#101522] shadow-sm active:bg-[#f4f6fb]">
-                    <span className="flex items-center justify-center gap-1.5"><Icon icon="ph:printer-duotone" width="20" height="20" className="shrink-0 text-[#5547f7]" /><span className="truncate">พิมพ์รายงาน</span></span>
-                  </button>
-                  {driverName && car.driverPosition !== 'ผจก.' && <button onClick={(e) => { setCarDetailModal(null); handleCallClick(e, driverName); }} className="min-w-0 rounded-[14px] bg-[#27b85a] px-2 py-2.5 text-[12px] font-bold text-white shadow-[0_8px_18px_rgba(39,184,90,.22)] active:scale-[.98]">
-                    <span className="flex items-center justify-center gap-1.5"><Icon icon="ph:phone-call-duotone" width="20" height="20" className="shrink-0" /><span className="truncate">โทรหาผู้ขับ</span></span>
-                  </button>}
-                  {isHomeAdmin && <button onClick={() => {
-                  if (isBusy) {
-                    window.location.href = `/?car_id=${car.id}`
-                    return
-                  }
-                  if (!isMaintenance) {
-                    openHomeMaintenanceForAdmin(car)
-                    return
-                  }
-                  setMaintenanceModal({
-                    isOpen: true,
-                    mode: 'complete',
-                    car,
-                    maintenanceRecord: car.maintenanceRecord,
-                  })
-                }} disabled={maintenanceAuthCheckingCarId === car.id} className={`min-w-0 rounded-[14px] px-2 py-2.5 text-[11px] font-bold text-white active:scale-[.98] disabled:cursor-wait disabled:opacity-70 ${isMaintenance ? 'bg-[#28a653] shadow-[0_8px_18px_rgba(40,166,83,.22)]' : 'bg-[#d57a00] shadow-[0_8px_18px_rgba(213,122,0,.22)]'}`}>
-                  <span className="flex items-center justify-center gap-1.5"><Icon icon={maintenanceAuthCheckingCarId === car.id ? 'ph:spinner-gap-bold' : isMaintenance ? 'ph:check-circle-duotone' : isBusy ? 'ph:arrow-bend-down-left-duotone' : 'ph:lock-key-duotone'} width="20" height="20" className={`shrink-0 ${maintenanceAuthCheckingCarId === car.id ? 'animate-spin' : ''}`} /><span className="line-clamp-2 leading-tight">{maintenanceAuthCheckingCarId === car.id ? 'กำลังตรวจสิทธิ์...' : isMaintenance ? 'ซ่อมเสร็จ / เปิดใช้งาน' : isBusy ? 'คืนรถ / ส่งซ่อม' : 'แจ้งชำรุด / ส่งซ่อม'}</span></span>
-                </button>}
-                </div>
-              </main>
-            </div>
-          </div>
-        )
-      })()}
+{carDetailModal && <FleetVehicleDetail
+        car={carDetailModal.car}
+        logData={carDetailModal.logData}
+        isHomeAdmin={isHomeAdmin}
+        maintenanceChecking={maintenanceAuthCheckingCarId === carDetailModal.car.id}
+        onClose={() => setCarDetailModal(null)}
+        onPrint={() => window.open(`/report?car_id=${carDetailModal.car.id}`, '_blank')}
+        onCall={(event, driverName) => {
+          setCarDetailModal(null)
+          handleCallClick(event, driverName)
+        }}
+        onMaintenance={() => {
+          const car = carDetailModal.car
+          if (car.status === 'busy') {
+            window.location.href = `/?car_id=${car.id}`
+            return
+          }
+          if (car.status !== 'maintenance') {
+            openHomeMaintenanceForAdmin(car)
+            return
+          }
+          setMaintenanceModal({
+            isOpen: true,
+            mode: 'complete',
+            car,
+            maintenanceRecord: car.maintenanceRecord,
+          })
+        }}
+        formatTripDateTime={formatTripDateTime}
+        formatTripDuration={formatTripDuration}
+        getTripDistance={getTripDistance}
+        LiveTripDuration={LiveTripDuration}
+      />}
 
       <MaintenanceActionModal
         isOpen={maintenanceModal.isOpen}
