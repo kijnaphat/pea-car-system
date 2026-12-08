@@ -129,11 +129,10 @@ export default function FleetVehicleDetail({
         <div className="fd-scroll">
           <figure className={`fd-photo${inactive ? ' fd-photo-inactive' : ''}`}>
             {image ? (
-              <img src={image} alt={`${car.plate_number || ''} ${car.model || car.car_type || 'รถยนต์'}`} decoding="async" />
+              <img src={image} alt={`${car.plate_number || ''} ${car.car_type || 'รถยนต์'}`} decoding="async" />
             ) : (
               <div className="fd-photo-placeholder"><Icon icon="ph:car-profile" width="132" height="132" aria-hidden="true" /><span>ยังไม่มีภาพรถ</span></div>
             )}
-            {(car.model || car.car_type) && <figcaption>{car.model || car.car_type}</figcaption>}
           </figure>
 
           <section className={`fd-sheet fd-tone-${statusTone}`} aria-label="ข้อมูลรถและการใช้งานล่าสุด">

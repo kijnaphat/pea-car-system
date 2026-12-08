@@ -14,6 +14,7 @@ import { isElectricCar, isChargeTrip, monthlyReportData, reportSignatureTable } 
 import ReportTypeSelector from '@/app/components/ReportTypeSelector'
 import InTripChargeForm from '@/app/components/InTripChargeForm'
 import FleetVehicleDetail from '@/app/components/FleetVehicleDetail'
+import FleetFeatureCarousel from '@/app/components/FleetFeatureCarousel'
 
 const TAB_ANNOUNCEMENT_KEY = 'kpn-smart-car-welcome-v1'
 
@@ -217,7 +218,6 @@ function CarSelector({ adminReportCarId }) {
   const [showWelcomeAnnouncement, setShowWelcomeAnnouncement] = useState(false)
   const [selectedNews, setSelectedNews] = useState(null)
   const [newsExpanded, setNewsExpanded] = useState(true)
-  const inventoryRef = useRef(null)
   
   // State สำหรับ Modal โทรออก
   const [callModal, setCallModal] = useState({ isOpen: false, driverName: '', phone: '', loading: false, error: '' })
@@ -409,19 +409,12 @@ function CarSelector({ adminReportCarId }) {
     setCarSearch('')
     setFleetStatusFilter('all')
   }
-  const showFleetInventory = () => {
-    clearFleetFilters()
-    inventoryRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  }
   const signatureSchedule = getSignatureSchedule()
   const isSignaturePeriod = signatureSchedule.isOpen
   const signatureStartDate = signatureSchedule.startText
   const signaturePeriod = signatureSchedule.periodText
   const signatureDeadline = signatureSchedule.endText
   const signatureMonth = signatureSchedule.monthText
-  // Reuse an existing optimized fleet photo; never introduce a new image origin.
-  const heroCar = activeCars.find(car => /กระบะ|pickup/i.test(car.car_type || '')) || activeCars[0] || cars[0]
-  const heroImageSrc = heroCar ? getCarImage(heroCar, 'card') : null
   const newsItems = [
     {
       title:isSignaturePeriod ? 'ลงชื่อประจำเดือน' : 'ประกาศรอบลงชื่อถัดไป', badge:'สำคัญ', icon:'ph:pencil-line-duotone', iconBg:'#f1e6f4', iconColor:'#702082',
@@ -475,6 +468,29 @@ function CarSelector({ adminReportCarId }) {
     note:'เลือกเมนูหรือสแกน QR ที่ติดอยู่กับรถเพื่อเริ่มใช้งาน ระบบจะแสดงแบบฟอร์มให้ตรงกับสถานะของรถโดยอัตโนมัติ'
   }
 
+  const evActivityGuide = {
+    title: 'รถ EV: เที่ยวขับและการชาร์จ', badge: 'คู่มือ EV', icon: 'ph:lightning-duotone',
+    kicker: 'คู่มือการใช้รถ EV',
+    period: 'ใช้ QR ประจำรถคันเดิม เลือกกิจกรรมให้ตรงกับการใช้งาน',
+    detail: 'รถ EV มีสองกิจกรรมแยกกัน: บันทึกเที่ยวขับด้วยเลขไมล์และภารกิจ หรือบันทึกการชาร์จพร้อมข้อมูลแบตเตอรี่และสถานีชาร์จ หากต้องชาร์จระหว่างปฏิบัติงาน สามารถบันทึกการชาร์จได้โดยไม่ต้องคืนรถหรือจบภารกิจ',
+    steps: ['สแกน QR ประจำรถ EV และตรวจทะเบียนให้ถูกต้อง', 'เลือกบันทึกการใช้งานรถเมื่อนำรถออกปฏิบัติงาน', 'เลือกบันทึกการชาร์จ EV เมื่อต้องการเริ่มหรือจบการชาร์จ', 'หากอยู่ระหว่างเที่ยวขับ ใช้ปุ่มบันทึกชาร์จระหว่างภารกิจ โดยยังคงเที่ยวขับเดิม', 'ตรวจเลขไมล์ ระดับแบตเตอรี่ และสถานีชาร์จก่อนยืนยันทุกครั้ง'],
+    note: 'เที่ยวขับรถ EV ไม่ต้องกรอกข้อมูลเติมน้ำมัน และยังดูรายงานการใช้งานกับรายงาน EV ได้ตามเดิม',
+  }
+  const reportOverviewGuide = {
+    title: 'ประวัติการใช้รถและรายงาน', badge: 'รายงาน', icon: 'ph:files-duotone',
+    kicker: 'คู่มือรายงานการใช้งานรถ',
+    period: `รอบลงชื่อเดือน${signatureMonth} · ${signaturePeriod}`,
+    detail: 'เปิดรายละเอียดรถแล้วเลือกพิมพ์รายงาน เพื่อดูประวัติการใช้รถและรายงาน ยพ.6 ตามเดือนที่ต้องการ รายการที่บันทึกไว้ช่วยให้ตรวจเลขไมล์ ภารกิจ และการคืนรถได้ก่อนลงชื่อรับรอง',
+    steps: ['ค้นหาและเปิดรายละเอียดรถที่ต้องการ', 'เลือกพิมพ์รายงาน แล้วเลือกเดือนย้อนหลังได้', 'ตรวจวันที่ เลขไมล์ รายละเอียดงาน และค่าใช้จ่ายให้ครบ', 'สำหรับรถ EV เลือกประเภทรายงานที่ต้องการดู', `ลงชื่อรับรองภายในรอบ ${signaturePeriod} เมื่อข้อมูลถูกต้อง`],
+    note: 'หากข้อมูลไม่ถูกต้อง ให้แจ้งผู้ดูแลแก้ไขก่อนลงชื่อรับรอง',
+  }
+  const featureSlides = [
+    { id: 'overview', label: 'รู้จัก KPN SMART CAR', title: ['รถส่วนกลาง', 'ครบในเว็บเดียว'], description: 'ดูสถานะ ค้นหารถ และติดตามการใช้รถส่วนกลาง', actionLabel: 'รู้จักระบบ', theme: 'intro', icon: 'ph:car-profile-duotone', artLabel: 'สถานะรถล่าสุด', onOpen: () => setSelectedNews(systemOverviewGuide) },
+    { id: 'vehicle-use', label: 'เริ่มจาก QR ประจำรถ', title: ['ก่อนออก–หลังกลับ', 'บันทึกให้ครบ'], description: 'กรอกรหัสพนักงาน เลขไมล์ และรายละเอียดภารกิจ', actionLabel: 'ดูขั้นตอนใช้งาน', theme: 'qr', icon: 'ph:qr-code-duotone', artLabel: 'นำรถออก · คืนรถ', onOpen: () => setSelectedNews({ ...newsItems[1], index: 1 }) },
+    { id: 'ev', label: 'สำหรับรถไฟฟ้า EV', title: ['เที่ยวขับก็ได้', 'ชาร์จก็บันทึกได้'], description: 'แยกเที่ยวขับกับการชาร์จ บันทึกระหว่างภารกิจได้', actionLabel: 'ดูวิธีใช้รถ EV', theme: 'ev', icon: 'ph:charging-station-duotone', artLabel: 'เที่ยวขับ + ชาร์จ EV', onOpen: () => setSelectedNews(evActivityGuide) },
+    { id: 'reports', label: 'ข้อมูลการใช้รถ', title: ['รายงานพร้อม', 'ตรวจย้อนหลังง่าย'], description: 'ดูประวัติการใช้รถ รายงาน ยพ.6 และรอบลงชื่อ', actionLabel: 'รู้จักรายงาน', theme: 'reports', icon: 'ph:files-duotone', artLabel: 'ประวัติ · ยพ.6', onOpen: () => setSelectedNews(reportOverviewGuide) },
+  ]
+
   const renderCarRow = (car) => {
     const carImageSrc = getCarImage(car, 'thumb')
     const isEV = car.fuel_type?.toUpperCase() === 'EV' || car.car_type?.toUpperCase().includes('EV')
@@ -518,7 +534,7 @@ function CarSelector({ adminReportCarId }) {
           <span className={`inline-flex mb-1 px-2 py-0.5 rounded-full text-[9px] font-bold ${isMaintenance ? 'bg-[#fff0ce] text-[#a85f00]' : isBusy ? 'bg-[#ffe8ed] text-[#ef476f]' : isEV ? 'bg-[#eee8ff] text-[#7258d8]' : 'bg-[#e2f9eb] text-[#109b4b]'}`}>{isMaintenance ? 'กำลังซ่อม' : isBusy ? (charging ? 'กำลังชาร์จ' : 'กำลังใช้งาน') : isEV ? 'รถ EV' : 'พร้อมใช้งาน'}</span>
           <h3 className="text-[18px] font-bold tracking-[-.35px] truncate">{car.plate_number}</h3>
           <p className="text-[11px] text-[#6e7771] truncate">
-            {car.model || car.car_type}
+            {car.car_type || 'ไม่ระบุประเภทรถ'}
             {car.departments?.name ? ` · ${car.departments.name}` : ''}
           </p>
           <p className="mt-0.5 text-[10px] text-[#9aa19c] truncate flex items-center gap-1"><Icon icon={isMaintenance ? 'ph:wrench' : driverName ? 'ph:user-circle' : 'ph:map-pin'} width="12" height="12" />{isMaintenance ? (car.maintenanceRecord?.description || 'อยู่ระหว่างตรวจซ่อม') : driverName || logData?.location || 'ยังไม่มีข้อมูลการใช้งาน'}</p>
@@ -579,20 +595,7 @@ function CarSelector({ adminReportCarId }) {
             {carSearch && <button type="button" onClick={() => setCarSearch('')} aria-label="ล้างคำค้นหา"><Icon icon="ph:x" width="18" height="18" /></button>}
           </div>
 
-          <div className="kpn-reference-quick-links">
-            <button type="button" className="kpn-reference-tile kpn-reference-fleet-tile" onClick={showFleetInventory}>
-              <span>รถทั้งหมด</span>
-              <span className="kpn-reference-tile-caption">{cars.length} คันในระบบ</span>
-              {heroImageSrc
-                ? <img src={heroImageSrc} alt="" width="320" height="200" decoding="async" className="kpn-reference-tile-car" />
-                : <Icon icon="ph:car-profile" width="86" height="86" className="kpn-reference-tile-car-fallback" aria-hidden="true" />}
-            </button>
-            <button type="button" className="kpn-reference-tile kpn-reference-guide-tile" onClick={() => setSelectedNews(systemOverviewGuide)}>
-              <span>คู่มือใช้งาน</span>
-              <span className="kpn-reference-tile-caption">รู้ก่อนใช้รถส่วนกลาง</span>
-              <Icon icon="ph:book-open" width="49" height="49" aria-hidden="true" />
-            </button>
-          </div>
+          <FleetFeatureCarousel slides={featureSlides} />
 
           <div className="kpn-reference-filter-bar" role="group" aria-label="กรองรายการรถตามสถานะ">
             {[
@@ -616,7 +619,7 @@ function CarSelector({ adminReportCarId }) {
           </button>
         </section>
 
-        <section ref={inventoryRef} id="fleet-inventory" className="kpn-home-inventory kpn-reference-inventory" aria-labelledby="fleet-inventory-title">
+        <section id="fleet-inventory" className="kpn-home-inventory kpn-reference-inventory" aria-labelledby="fleet-inventory-title">
           <div className="kpn-reference-section-heading">
             <h2 id="fleet-inventory-title">รายการรถ</h2>
             {(hasCarSearch || fleetStatusFilter !== 'all')

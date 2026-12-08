@@ -64,8 +64,7 @@ test('compact vehicle rows reuse bounded thumbnails and open only the existing i
   assert.match(row,/role="button" tabIndex=\{0\}/)
   assert.match(row,/event\.key === 'Enter' \|\| event\.key === ' '/)
   assert.match(row,/width="72" height="72" loading="lazy" decoding="async"/)
-  assert.doesNotMatch(row,/router\.(?:push|replace)|href=|supabase\.|\/storage\/v1\//)
-  assert.match(source,/heroImageSrc = heroCar \? getCarImage\(heroCar, 'card'\) : null/)
+  assert.doesNotMatch(row,/router\.(?:push|replace)|href=|supabase\.|\/storage\/v1\/|car\.model/)
   assert.match(source,/className="kpn-car-grid">\{displayedCars\.map\(renderCarRow\)\}/)
 })
 
@@ -110,8 +109,8 @@ test('compact reference home uses real fleet counts, reversible status filters a
   assert.match(source,/value: 'maintenance', label: 'ซ่อม', count: maintenanceCars\.length/)
   assert.match(source,/aria-pressed=\{fleetStatusFilter === filter\.value\}/)
   assert.match(source,/searchMatchedCars\.filter\(car => car\.status === fleetStatusFilter\)/)
-  assert.match(source,/onClick=\{showFleetInventory\}/)
-  assert.match(source,/onClick=\{\(\) => setSelectedNews\(systemOverviewGuide\)\}/)
+  assert.match(source,/<FleetFeatureCarousel slides=\{featureSlides\}\s*\/>/)
+  assert.doesNotMatch(source,/className="kpn-reference-quick-links"/)
   assert.match(source,/getSignatureSchedule\(\)/)
   assert.match(source,/className="kpn-reference-signature-notice" onClick=\{\(\) => setSelectedNews\(\{ \.\.\.newsItems\[0\], index: 0 \}\)\}/)
   assert.match(source,/newsItems\.map\(\(news, index\) =>/)
@@ -123,11 +122,80 @@ test('compact reference home uses real fleet counts, reversible status filters a
     assert.ok(start>=0 && end>start,`${name}: existing UI function is present`)
     return source.slice(start,end+5)
   }
-  const showFleet=new Function('setCarSearch','setFleetStatusFilter','inventoryRef',`${extract('clearFleetFilters')}\n${extract('showFleetInventory')}\nreturn showFleetInventory;`)(
-    value=>calls.push(['search',value]),value=>calls.push(['status',value]),{current:{scrollIntoView:options=>calls.push(['scroll',options])}},
+  const clearFilters=new Function('setCarSearch','setFleetStatusFilter',`${extract('clearFleetFilters')}\nreturn clearFleetFilters;`)(
+    value=>calls.push(['search',value]),value=>calls.push(['status',value]),
   )
-  showFleet()
-  assert.deepEqual(calls,[['search',''],['status','all'],['scroll',{behavior:'smooth',block:'start'}]])
+  clearFilters()
+  assert.deepEqual(calls,[['search',''],['status','all']])
+})
+
+test('home carousel contains exactly four informational cards that open existing guides only',()=>{
+  const source=read('app/page.js'),start=source.indexOf('  const featureSlides = ['),end=source.indexOf('\n  ]',start)
+  assert.ok(start>=0 && end>start)
+  const slidesSource=source.slice(start,end+4)
+  assert.doesNotMatch(slidesSource,/supabase|fetch\(|\.rpc\(|window\.location|window\.open|router\./)
+  const guideStart=source.indexOf('  const systemOverviewGuide = {')
+  assert.ok(guideStart>=0 && guideStart<start)
+  const guides=new Function('signatureMonth','signaturePeriod',`${source.slice(guideStart,start)}\nreturn {systemOverviewGuide,evActivityGuide,reportOverviewGuide};`)('ธันวาคม','1–5 ธันวาคม')
+  for(const [name,guide] of Object.entries(guides)) {
+    assert.equal(typeof guide.kicker,'string',`${name}: custom guides need an explicit header, not an undefined news index`)
+    assert.ok(guide.kicker.trim().length>0)
+    assert.doesNotMatch(guide.kicker,/NaN/)
+  }
+  const opened=[],overview=guides.systemOverviewGuide,news=[{}, {title:'QR ประจำรถ'}],ev=guides.evActivityGuide,reports=guides.reportOverviewGuide
+  const slides=new Function('setSelectedNews','systemOverviewGuide','newsItems','evActivityGuide','reportOverviewGuide',`${slidesSource}\nreturn featureSlides;`)(value=>opened.push(value),overview,news,ev,reports)
+  assert.deepEqual(slides.map(slide=>slide.id),['overview','vehicle-use','ev','reports'])
+  for(const slide of slides) {
+    assert.ok(slide.label && slide.title.length && slide.description && slide.actionLabel)
+    assert.equal(typeof slide.onOpen,'function')
+    slide.onOpen()
+  }
+  assert.deepEqual(opened,[overview,{...news[1],index:1},ev,reports])
+})
+
+test('informational carousel is manually swipeable with accessible controls and no polling or Storage requests',()=>{
+  const source=read('app/components/FleetFeatureCarousel.js'),css=read('app/components/fleet-feature-carousel.css')
+  assert.match(source,/aria-roledescription="carousel"/)
+  assert.match(source,/className="fleet-feature-track" tabIndex=\{0\}/)
+  assert.match(source,/aria-roledescription="slide"/)
+  assert.match(source,/aria-pressed=\{activeIndex === index\} aria-controls=\{viewportId\}/)
+  assert.match(source,/aria-label="การ์ดก่อนหน้า"[^\n]*disabled=\{activeIndex === 0\}/)
+  assert.match(source,/aria-label="การ์ดถัดไป"[^\n]*disabled=\{activeIndex === slides\.length - 1\}/)
+  assert.match(source,/event\.target !== event\.currentTarget/)
+  assert.match(source,/event\.key !== 'ArrowLeft' && event\.key !== 'ArrowRight'/)
+  assert.match(source,/onClick=\{slide\.onOpen\}/)
+  assert.doesNotMatch(source,/supabase|fetch\(|\.rpc\(|setInterval|setTimeout|\/storage\/v1\//)
+  assert.match(css,/\.fleet-feature-track\s*\{[^}]*overflow-x:\s*auto;[^}]*scroll-snap-type:\s*x mandatory;/)
+  assert.match(css,/\.fleet-feature-slide\s*\{[^}]*scroll-snap-align:\s*start;/)
+  assert.doesNotMatch(css,/@font-face|@import|https?:|@media print/)
+  const extract=name=>{
+    const start=source.indexOf(`  const ${name} = `),end=source.indexOf('\n  }\n',start)
+    assert.ok(start>=0 && end>start,`${name}: actual carousel controller is present`)
+    return source.slice(start,end+5)
+  }
+  let reducedMotion=false,positions=[80,280,480,680]
+  const scrolled=[],active=[]
+  const viewport={
+    children:[20,220,420,620].map((offsetLeft,index)=>({offsetLeft,getBoundingClientRect:()=>({left:positions[index]})})),
+    getBoundingClientRect:()=>({left:80}),scrollTo:options=>scrolled.push(options),
+  }
+  const ref={current:viewport}
+  const browser={matchMedia:query=>{assert.equal(query,'(prefers-reduced-motion: reduce)');return {matches:reducedMotion}}}
+  const controller=new Function('viewportRef','window','setActiveIndex',`${extract('goToSlide')}\n${extract('trackVisibleSlide')}\nreturn {goToSlide,trackVisibleSlide};`)(ref,browser,value=>active.push(value))
+  controller.goToSlide(2)
+  reducedMotion=true
+  controller.goToSlide(3)
+  controller.goToSlide(-1)
+  controller.goToSlide(4)
+  assert.deepEqual(scrolled,[{left:400,behavior:'smooth'},{left:600,behavior:'auto'}])
+  controller.trackVisibleSlide()
+  positions=[-322,-122,78,278]
+  controller.trackVisibleSlide()
+  ref.current=null
+  controller.goToSlide(1)
+  controller.trackVisibleSlide()
+  assert.deepEqual(active,[0,2])
+  assert.equal(scrolled.length,2)
 })
 
 test('extracted dark vehicle detail preserves permission gates and delegates original actions without new data requests',()=>{
@@ -135,6 +203,7 @@ test('extracted dark vehicle detail preserves permission gates and delegates ori
   assert.match(detail,/className="car-detail-modal fd-vehicle-detail"/)
   assert.match(detail,/role="dialog" aria-modal="true" aria-labelledby=\{titleId\}/)
   assert.match(detail,/getCarImage\(car, 'hero'\)/)
+  assert.doesNotMatch(detail,/<figcaption|car\.model/,'the full-bleed vehicle photo does not add a model/brand caption')
   assert.match(detail,/const canCall = Boolean\(driverName && car\.driverPosition !== 'ผจก\.' && onCall\)/)
   assert.match(detail,/\{canCall && <button[^>]*onClick=\{event => onCall\(event, driverName\)\}/)
   assert.match(detail,/\{isHomeAdmin && <button[^>]*disabled=\{maintenanceChecking\} onClick=\{onMaintenance\}/)
@@ -147,6 +216,11 @@ test('extracted dark vehicle detail preserves permission gates and delegates ori
   assert.doesNotMatch(detail,/supabase|fetch\(|\.rpc\(|window\.location|window\.open/)
   assert.match(css,/@media screen\s*\{/)
   assert.match(css,/\.fd-sheet\s*\{[^}]*background: linear-gradient\(125deg, #292929/)
+  assert.match(css,/\.fd-photo\s*\{[^}]*padding:\s*0;/)
+  assert.match(css,/\.fd-photo img\s*\{[^}]*width:\s*100%;[^}]*height:\s*100%;[^}]*object-fit:\s*cover;[^}]*border-radius:\s*0;/)
+  for(const match of css.matchAll(/\.fd-photo\s*\{([^}]*)\}/g)) {
+    if(match[1].includes('padding:')) assert.match(match[1],/padding:\s*0;/,'responsive photo rules must not reintroduce a frame')
+  }
   assert.doesNotMatch(css,/@font-face|@import|https?:|@media print/)
   const start=source.indexOf('carDetailModal && <FleetVehicleDetail')
   assert.notEqual(start,-1,'home renders the extracted detail only for the selected vehicle')
