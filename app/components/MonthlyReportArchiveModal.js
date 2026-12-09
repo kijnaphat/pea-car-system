@@ -7,7 +7,7 @@ import { Icon } from '@iconify/react'
 import { supabase } from '@/lib/supabaseClient'
 import { ledgerToday, isLedgerMonth } from '@/lib/repairLedger'
 import { loadRepairLedgerYp6 } from '@/lib/repairLedgerData'
-import { ARCHIVE_DOCUMENT_HEADER_KEY, archiveMonthName, loadMonthlyReportBundle, createMonthlyReportArchive, normalizeArchiveDocumentHeader, readArchiveDocumentHeader, validateArchiveDocumentHeader } from '@/lib/monthlyReportArchive'
+import { ARCHIVE_REPORT_RECIPIENT, archiveMonthName, loadMonthlyReportBundle, createMonthlyReportArchive } from '@/lib/monthlyReportArchive'
 import './monthly-report-archive.css'
 
 const ExportReportPage = dynamic(() => import('@/app/report/components/ReportWorkspace').then(module => module.ReportPage), { ssr: false })
@@ -19,10 +19,6 @@ function previousMonth() {
 
 export default function MonthlyReportArchiveModal({ onClose }) {
   const [month, setMonth] = useState(previousMonth)
-  const [documentHeader, setDocumentHeader] = useState(() => {
-    try { return readArchiveDocumentHeader(window.localStorage) }
-    catch { return normalizeArchiveDocumentHeader() }
-  })
   const [progress, setProgress] = useState({ phase: 'idle' })
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
@@ -43,7 +39,6 @@ export default function MonthlyReportArchiveModal({ onClose }) {
     setError('')
   }
   const changeMonth = value => { setMonth(value); clearResult() }
-  const changeHeader = (key, value) => { setDocumentHeader(previous => ({ ...previous, [key]: value })); clearResult() }
 
   useEffect(() => {
     mountedRef.current = true
@@ -66,10 +61,6 @@ export default function MonthlyReportArchiveModal({ onClose }) {
     event.preventDefault()
     if (busy) return
     if (!isLedgerMonth(month) || month > ledgerToday().slice(0, 7)) { setError('กรุณาเลือกเดือนปัจจุบันหรือย้อนหลัง'); return }
-    let headerSnapshot
-    try { headerSnapshot = validateArchiveDocumentHeader(documentHeader) }
-    catch (failure) { setError(failure.message); return }
-    try { window.localStorage.setItem(ARCHIVE_DOCUMENT_HEADER_KEY, JSON.stringify(headerSnapshot)) } catch { /* Export still works when browser storage is unavailable. */ }
     let host = renderHostRef.current
     if (!host) {
       host = document.createElement('div')
@@ -89,7 +80,7 @@ export default function MonthlyReportArchiveModal({ onClose }) {
     onProgress({ phase: 'loading', completed: 0, total: 0 })
     try {
       const bundle = await loadMonthlyReportBundle(supabase, month, { loadLedger: loadRepairLedgerYp6, signal: controller.signal, onProgress })
-      const archive = await createMonthlyReportArchive(bundle, month, { signal: controller.signal, onProgress, documentHeader: headerSnapshot,
+      const archive = await createMonthlyReportArchive(bundle, month, { signal: controller.signal, onProgress,
         mountReport: (job, payload) => {
           setRenderJob({ job, payload })
           return { host, dispose: () => { if (mountedRef.current) setRenderJob(null) } }
@@ -133,11 +124,13 @@ export default function MonthlyReportArchiveModal({ onClose }) {
             </select></label>
           </div>
           <fieldset className="fleet-export-document-header">
-            <legend>หัวเอกสาร · กรอกครั้งเดียวใช้ทุกชุด</legend>
-            {[{ key: 'fromText', label: 'จาก', placeholder: 'เช่น แผนกปฏิบัติการและบำรุงรักษา' }, { key: 'toText', label: 'ถึง', placeholder: 'เช่น หัวหน้าแผนก' }, { key: 'dearText', label: 'เรียน', placeholder: 'เช่น ผู้จัดการการไฟฟ้าส่วนภูมิภาค' }].map(field => (
-              <label key={field.key}>{field.label}<input type="text" value={documentHeader[field.key]} maxLength={80} disabled={busy} onChange={event => changeHeader(field.key, event.target.value)} placeholder={field.placeholder} /></label>
-            ))}
-            <p>ใช้เหมือนกันทุกคันและทุกหน้า รวมรายงาน EV จำข้อความไว้เฉพาะเบราว์เซอร์นี้ ไม่แก้ข้อความเดิมที่บันทึกประจำรถ</p>
+            <legend>หัวเอกสารอัตโนมัติ · ไม่ต้องพิมพ์เอง</legend>
+            <dl aria-label="หัวเอกสารอัตโนมัติ">
+              <div><dt>จาก</dt><dd>แผนกประจำรถแต่ละคัน เช่น ผบส.</dd></div>
+              <div><dt>ถึง</dt><dd>{ARCHIVE_REPORT_RECIPIENT}</dd></div>
+              <div><dt>เรียน</dt><dd>{ARCHIVE_REPORT_RECIPIENT}</dd></div>
+            </dl>
+            <p>ใส่ให้ทุกคันและทุกหน้า รวมรายงาน EV โดยใช้แผนกที่ผูกกับรถ หากรถยังไม่ระบุแผนกจะเว้นช่อง “จาก” ไว้ ไม่ใช้ข้อความที่เคยพิมพ์เอง</p>
           </fieldset>
           <div className="fleet-export-includes"><p><Icon icon="ph:check-circle" width="19" />เฉพาะรถที่เปิดแสดงและมีการนำออกในเดือนที่เลือก</p><p><Icon icon="ph:check-circle" width="19" />รวมทั้งเซ็นแล้วและยังไม่เซ็น — ไม่เพิ่มลายเซ็นแทน</p><p><Icon icon="ph:lightning" width="19" />รถ EV ที่เข้าเงื่อนไข รวมรายงานใช้งานและรายงานชาร์จ</p></div>
           <p className="fleet-export-note">นับวันนำรถออกตามเวลาไทย รวมคันที่ยังไม่คืน ไม่รวมรถที่มีเฉพาะการชาร์จหรือการซ่อม แยก PDF ตามทะเบียนในโฟลเดอร์ {isLedgerMonth(month) ? archiveMonthName(month) : 'เดือนที่เลือก'} เนื้อหารายงานใช้รายการที่บันทึกครบแล้วตามเดิม</p>

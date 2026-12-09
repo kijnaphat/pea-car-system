@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { ARCHIVE_DOCUMENT_HEADER_KEY, normalizeArchiveDocumentHeader, validateArchiveDocumentHeader, readArchiveDocumentHeader, archiveMonthName, archiveFilePart, buildMonthlyReportJobs, selectMonthlyArchiveCars, readArchiveRows, loadMonthlyReportBundle, reportJobPayload, createMonthlyReportArchive } from '../lib/monthlyReportArchive.js'
+import { ARCHIVE_REPORT_RECIPIENT, archiveDocumentHeaderForCar, archiveMonthName, archiveFilePart, buildMonthlyReportJobs, selectMonthlyArchiveCars, readArchiveRows, loadMonthlyReportBundle, reportJobPayload, createMonthlyReportArchive } from '../lib/monthlyReportArchive.js'
 
 test('archive matches Thai month-folder convention and rejects invalid months', () => {
   assert.equal(archiveMonthName('2026-07'), 'ก.ค. 69')
@@ -11,7 +11,7 @@ test('archive matches Thai month-folder convention and rejects invalid months', 
   assert.equal(archiveFilePart('...', 'car'), 'car')
 })
 
-const cars = [{ id: 1, plate_number: 'กข 1234', fuel_type: 'ดีเซล', is_visible: true }, { id: 2, plate_number: 'กข 5678', fuel_type: 'EV' }]
+const cars = [{ id: 1, plate_number: 'กข 1234', fuel_type: 'ดีเซล', is_visible: true, departments: {name:'ผบส.'} }, { id: 2, plate_number: 'กข 5678', fuel_type: 'EV', departments: {name:'ผปบ.'} }]
 test('jobs exclude hidden cars, preserve unsigned and both EV reports, and retain safe unique filenames', () => {
   const jobs = buildMonthlyReportJobs([...cars, { id: 3, is_visible: false }], '2026-07')
   assert.equal(jobs.length, 3)
@@ -45,16 +45,14 @@ test('eligibility requires a visible car with a drive takeout in the Bangkok mon
   assert.throws(() => selectMonthlyArchiveCars([...vehicles, vehicles[0]], trips, '2026-07'), /รถซ้ำ/)
 })
 
-test('shared headers are scoped to this browser, validated without truncation and preserve explicit blanks', () => {
-  assert.equal(ARCHIVE_DOCUMENT_HEADER_KEY, 'fleet_archive_document_header_v1')
-  assert.deepEqual(normalizeArchiveDocumentHeader(), {fromText:'',toText:'',dearText:''})
-  const header = {fromText:'  แผนกปฏิบัติการ  ',toText:'หัวหน้าแผนก',dearText:''}
-  const storage = {getItem:key => key === ARCHIVE_DOCUMENT_HEADER_KEY ? JSON.stringify(header) : null}
-  assert.deepEqual(readArchiveDocumentHeader(storage), {fromText:'แผนกปฏิบัติการ',toText:'หัวหน้าแผนก',dearText:''})
-  assert.deepEqual(readArchiveDocumentHeader({getItem(){throw Error('blocked')}}), normalizeArchiveDocumentHeader())
-  assert.deepEqual(readArchiveDocumentHeader({getItem:()=>'{bad json'}), normalizeArchiveDocumentHeader())
-  assert.throws(() => validateArchiveDocumentHeader({fromText:'ก'.repeat(81)}), /80/)
-  assert.equal(validateArchiveDocumentHeader({fromText:'ก'.repeat(80)}).fromText.length, 80)
+test('automatic headers use each vehicle department and the exact office recipient without guessing', () => {
+  assert.equal(ARCHIVE_REPORT_RECIPIENT, 'ผจก.กฟส.กพส.')
+  assert.deepEqual(archiveDocumentHeaderForCar(cars[0]), {fromText:'ผบส.',toText:'ผจก.กฟส.กพส.',dearText:'ผจก.กฟส.กพส.'})
+  assert.deepEqual(archiveDocumentHeaderForCar(cars[1]), {fromText:'ผปบ.',toText:'ผจก.กฟส.กพส.',dearText:'ผจก.กฟส.กพส.'})
+  assert.equal(archiveDocumentHeaderForCar({departments:[{name:' ผกส. '}]}).fromText,'ผกส.')
+  for (const car of [null,{}, {department_id:1}, {departments:null}, {departments:[]}, {departments:{name:'  '}}, {departments:{name:1}}]) {
+    assert.deepEqual(archiveDocumentHeaderForCar(car), {fromText:'',toText:'ผจก.กฟส.กพส.',dearText:'ผจก.กฟส.กพส.'})
+  }
 })
 
 function mockClient(tables, calls = []) {
@@ -101,8 +99,13 @@ test('bundle batches month-bounded reads and preserves unsigned and EV signature
   assert.deepEqual(reportJobPayload(bundle,{carId:1,month:'2026-07',type:'usage'}).signatures,{})
   assert.equal(reportJobPayload(bundle,{carId:2,month:'2026-07',type:'charge'}).signatures.driver_sig,'charge-sig')
   assert.equal(reportJobPayload(bundle,{carId:2,month:'2026-07',type:'usage'}).signatures.controller_sig,'usage-sig')
-  const header = {fromText:'จากเดียวกัน',toText:'ถึงเดียวกัน',dearText:''}
-  for (const job of buildMonthlyReportJobs(bundle.cars,'2026-07')) assert.deepEqual(reportJobPayload(bundle,job,header).documentHeader,header)
+  const staleManualHeader = {fromText:'ข้อความเดิม',toText:'ผู้รับเดิม',dearText:'ผู้รับเดิม'}
+  for (const job of buildMonthlyReportJobs(bundle.cars,'2026-07')) {
+    const expected = archiveDocumentHeaderForCar(bundle.payloads.get(job.carId).car)
+    assert.deepEqual(reportJobPayload(bundle,job).documentHeader,expected)
+    assert.deepEqual(reportJobPayload(bundle,job,staleManualHeader).documentHeader,expected)
+  }
+  assert.equal(reportJobPayload(bundle,{carId:5,month:'2026-07',type:'usage'}).documentHeader.fromText,'')
   assert.equal(bundle.payloads.get(1).documentHeader,undefined)
   assert.throws(()=>reportJobPayload(bundle,{carId:1,month:'2026-08',type:'usage'}),/เดือนไม่ตรง|เดื.*ไม่ตรง/)
   assert.equal(calls.filter(call=>call.table==='trip_logs').length,1)
@@ -142,9 +145,10 @@ test('export reuses the report markup, skips iframe queries and never writes or 
   assert.doesNotMatch(source,/service_role|\.storage\.|\.insert\(|\.update\(|\.upload\(/)
   assert.match(modal,/รวมทั้งเซ็นแล้วและยังไม่เซ็น/)
   assert.match(modal,/URL\.revokeObjectURL/)
-  assert.match(modal,/กรอกครั้งเดียวใช้ทุกชุด/)
-  assert.match(modal,/documentHeader: headerSnapshot/)
-  assert.match(modal,/maxLength=\{80\}/)
+  assert.match(modal,/หัวเอกสารอัตโนมัติ/)
+  assert.match(modal,/ARCHIVE_REPORT_RECIPIENT/)
+  assert.doesNotMatch(modal,/localStorage|<input|changeHeader|headerSnapshot/)
+  assert.match(source,/documentHeader: archiveDocumentHeaderForCar\(payload\.car\)/)
   assert.match(report,/if \(hasArchiveDocumentHeader\) return/)
   assert.match(report,/if \(batchExport\) return\s+setDocSaving/)
   assert.match(report,/data-archive-document-header="true"/)
