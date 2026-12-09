@@ -43,3 +43,4 @@ export default memo(function ThamakaScene(props) {
     <CameraRig view={view} focus={focus} bounds={bounds} initialOrbit={THAMAKA_ORBIT}/>
   </Canvas>
 })
+

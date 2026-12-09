@@ -35,7 +35,31 @@
 .twin-paint-legend{display:flex;align-items:center;flex-wrap:wrap;gap:9px 18px;font-size:10px;color:#64748b;margin:-6px 0 15px}.twin-paint-legend>span{display:flex;align-items:center;gap:6px}.twin-paint-legend i{width:13px;height:9px;border-radius:3px;border:1px solid #0000000a}.twin-paint-legend small{font-size:9px;color:#8994a6}
 .twin-charge-note { display: flex; align-items: flex-start; gap: 8px; color: #197a88; background: #eaf8f8; border-radius: 10px; padding: 10px; font-size: 12px; line-height: 1.6; }
 /* Architectural model presentation. Existing fleet/navigation colors stay intact. */
-.twin-map-panel{background:#d5e5ec;border-color:#bdced4;box-shadow:0 18px 48px #243c4714}
+.twin-vehicle-showcase{margin:13px -5px 10px;border:1px solid #dce4e3;border-radius:15px;overflow:hidden;background:radial-gradient(ellipse at 35% 15%,#fffef8,#e5edeb 75%)}
+.twin-vehicle-showcase-heading{display:flex;justify-content:space-between;align-items:center;gap:5px;padding:10px 12px 0;font-size:10px;font-weight:700;color:#415b5f}
+.twin-vehicle-showcase-heading small{font-size:8px;font-weight:400;color:#84918e}
+.twin-vehicle-showcase-canvas{height:180px;touch-action:none}
+.twin-vehicle-showcase-controls{display:flex;align-items:center;justify-content:center;gap:12px;padding:0 8px 8px;color:#6d7f7c;font-size:9px}
+.twin-vehicle-showcase-controls button{display:flex;padding:5px;border-radius:7px;background:#ffffffb8;border:1px solid #d9e3df;color:#476266}
+.twin-vehicle-showcase-controls button:hover{background:#e5eeea}
+.twin-vehicle-photo{margin:14px 0 9px;border:1px solid #dfe5e6;border-radius:14px;background:#fff;overflow:hidden}
+.twin-vehicle-photo figcaption{display:flex;flex-direction:column;gap:3px;padding:11px 12px 8px;border-bottom:1px solid #edf0f0}
+.twin-vehicle-photo figcaption strong{font-size:12px;font-weight:750;color:#324953}
+.twin-vehicle-photo figcaption span{font-size:9px;color:#7c8b91;line-height:1.5}
+.twin-vehicle-photo-frame{height:220px;padding:10px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#fff,#f7f9f8)}
+.twin-vehicle-photo-frame>img{display:block;width:100%;height:100%;object-fit:contain}
+.twin-vehicle-photo>p{margin:0;padding:8px 11px 10px;border-top:1px solid #edf0f0;font-size:8px;color:#8b969a;line-height:1.6}
+.twin-vehicle-photo-empty{display:flex;flex-direction:column;align-items:center;gap:9px;text-align:center;color:#b0b9bc}
+.twin-vehicle-photo-empty strong{font-size:11px;font-weight:600;color:#7a898f}
+.twin-vehicle-photo-empty span{max-width:170px;font-size:9px;line-height:1.7;color:#9aa5aa}
+.twin-optional-model{margin:0 0 10px;border-bottom:1px solid #e4e9ea;font-size:10px;color:#5a707b}
+.twin-optional-model>summary{cursor:pointer;padding:9px 2px;font-weight:600}
+.twin-optional-model>summary:focus-visible{outline:3px solid #a777e5;outline-offset:3px;border-radius:4px}
+.twin-optional-model .twin-vehicle-showcase{margin:4px 0 10px}
+.twin-map-panel{background:#e8eef0;border-color:#bfcac9;box-shadow:0 18px 48px #243c4714}
+.twin-architecture-caption{position:absolute;top:25px;left:50%;transform:translateX(-50%);z-index:3;text-align:center;pointer-events:none;color:#526365;white-space:nowrap}
+.twin-architecture-caption>span{display:block;font-size:10px;font-weight:700;letter-spacing:.24em}
+.twin-architecture-caption>strong{display:block;font-size:11px;font-weight:500;letter-spacing:.02em;margin-top:5px;color:#7b8887}
 .twin-campus-label{background:linear-gradient(125deg,#314f5a,#203943);border-color:#68818a;box-shadow:0 8px 20px #172f4230}
 .twin-campus-label:after{background:#294550}
 .twin-map-toolbar{background:#263e49ed;border-color:#6b818733;box-shadow:0 10px 24px #18323e24;backdrop-filter:blur(14px)}
@@ -44,6 +68,425 @@
 .twin-gate-label{color:#4c626a;background:#f5f6f1ec;border-color:#c8d3cf}
 .twin-camera-help,.twin-map-watermark{color:#546b70;background:#eaf1eedd;border:1px solid #c5d4d333}
 .twin-camera-pad{position:absolute;top:18px;left:18px;z-index:4;display:grid;grid-template-columns:repeat(2,44px);gap:4px;padding:8px;background:#ffffffed;border:1px solid #e1e7ed;border-radius:15px;box-shadow:0 8px 22px #40597812}.twin-camera-pad>span{grid-column:1/-1;font-size:9px;text-align:center;color:#79869b;margin-bottom:3px}.twin-camera-pad button{display:flex;align-items:center;justify-content:center;height:44px;border-radius:9px;color:#63778d;background:#f3f7fb}.twin-camera-pad button:hover{color:#7431af;background:#eee2fa}.twin-camera-pad button:disabled{opacity:.3}.twin-camera-help{position:absolute;bottom:15px;left:17px;z-index:3;color:#688291;font-size:9px;background:#ffffffdc;padding:6px 9px;border-radius:8px;pointer-events:none}.twin-map canvas{touch-action:none}
-@media(max-width:760px){.twin-camera-pad{left:9px;top:12px;padding:5px;gap:3px}.twin-camera-pad>span{font-size:8px}.twin-camera-help{font-size:7px;bottom:33px;left:9px;max-width:230px}}
+@media(max-width:760px){.twin-camera-pad{left:9px;top:12px;padding:5px;gap:3px}.twin-camera-pad>span{font-size:8px}.twin-camera-help{font-size:7px;bottom:33px;left:9px;max-width:230px}.twin-architecture-caption{top:23px;left:calc(50% + 16px)}.twin-architecture-caption>span{font-size:8px;letter-spacing:.12em}.twin-architecture-caption>strong{font-size:8px}}
+
+/* Fleet operations UI: restrained surfaces and a practical information hierarchy.
+   Model geometry, scene anchoring and canvas interaction remain unchanged. */
+.fleet-twin {
+  --purple: #5b246b;
+  --ink: #20272b;
+  --muted: #687279;
+  --line: #dce1e2;
+  background: #f5f5f3;
+  color: var(--ink);
+}
+.fleet-twin button:focus-visible,.fleet-twin a:focus-visible,
+.fleet-twin input:focus-visible,.fleet-twin select:focus-visible { outline:2px solid var(--purple);outline-offset:3px; }
+.twin-header { padding:18px 28px;background:#fff;border-bottom-color:var(--line); }
+.twin-brand { min-width:250px; }
+.twin-brand img { width:42px;height:42px; }
+.twin-brand span { font-size:11px;font-weight:500;letter-spacing:0;color:var(--muted); }
+.twin-brand strong { font-size:21px;font-weight:650;letter-spacing:0;line-height:1.5; }
+.twin-search { padding:11px 13px;gap:10px;background:#fafaf9;border-color:var(--line);border-radius:8px;color:var(--muted); }
+.twin-search:focus-within { border-color:var(--purple);box-shadow:0 0 0 2px #5b246b0c; }
+.twin-search input::placeholder { color:#8a9297; }
+.twin-analytics { padding:11px 15px;border:1px solid var(--purple);border-radius:8px;background:var(--purple);font-weight:600;gap:8px; }
+.twin-analytics:hover { background:#472052; }
+.twin-content { padding:20px 24px; }
+.twin-topline { gap:16px;margin-bottom:18px; }
+.twin-modes { gap:18px;align-self:stretch;border-bottom:1px solid var(--line);border-radius:0;padding:0;background:transparent; }
+.twin-modes button { position:relative;padding:10px 1px 12px;color:var(--muted);font-size:13px;font-weight:500;border-radius:0; }
+.twin-modes button[aria-pressed=true] { color:var(--purple);font-weight:650;background:transparent;box-shadow:none; }
+.twin-modes button[aria-pressed=true]::after { content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--purple); }
+.twin-live-badge { padding:5px 8px;border-color:#cfe0d8;border-radius:5px;background:#eff6f2;color:#39745b;font-size:11px;font-weight:500;gap:6px; }
+.twin-live-badge.is-demo { background:#faf5e9;color:#87682b;border-color:#e7dcc1; }
+.twin-clock { color:var(--muted);font-variant-numeric:tabular-nums; }
+.twin-status-cards { margin-bottom:17px; }
+.twin-status-cards button { padding:14px 16px;border-color:var(--line);border-radius:8px;background:#fff;box-shadow:none;font-weight:500;gap:9px;transition:border-color .15s,background-color .15s; }
+.twin-status-cards button:hover { transform:none;background:#fafaf9;border-color:#b7c0c2; }
+.twin-status-cards button[aria-pressed=true] { border-color:var(--purple);background:#f7f3f8;box-shadow:inset 0 -2px 0 var(--purple); }
+.twin-status-cards svg { width:20px;height:20px; }
+.twin-status-cards strong { color:var(--ink);background:transparent;padding:0;border-radius:0;font-size:22px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.25; }
+.twin-paint-legend { margin:0 0 16px;gap:7px 18px;color:var(--muted);font-size:11px; }
+.twin-paint-legend i { width:12px;height:8px;border-radius:2px; }
+.twin-paint-legend small { color:#858d92;font-size:10px; }
+.twin-map-panel { border-color:#cfd7d8;border-radius:12px;background:#edf1f1;box-shadow:none; }
+.twin-map-toolbar { padding:4px;border-color:#d2dadd;border-radius:9px;background:#fff;box-shadow:0 2px 6px #20272b0a;backdrop-filter:none; }
+.twin-map-toolbar button { width:38px;height:40px;color:#53616a;border-radius:5px;font-size:11px;font-weight:650; }
+.twin-map-toolbar button+button { border-top:1px solid #f0f2f2; }
+.twin-map-toolbar button:hover { background:#f3f4f3;color:#53616a; }
+.twin-map-toolbar button[aria-pressed=true] { background:#f0e9f2;color:var(--purple); }
+.twin-camera-pad { grid-template-columns:repeat(2,36px);padding:6px;gap:3px;border-color:#d2dadd;border-radius:9px;background:#fff;box-shadow:0 2px 6px #20272b0a; }
+.twin-camera-pad>span { margin:0 0 3px;color:var(--muted); }
+.twin-camera-pad button { height:36px;border-radius:5px;background:#f4f5f4;color:#53616a; }
+.twin-camera-pad button:hover { background:#ede5ef;color:var(--purple); }
+.twin-camera-help,.twin-map-watermark { padding:5px 8px;border:1px solid #dbe1e1;border-radius:5px;background:#fffffff0;color:#657277;font-size:9px;line-height:1.5; }
+.twin-architecture-caption { color:#53636a; }
+.twin-architecture-caption>span { font-weight:600;letter-spacing:.16em; }
+.twin-architecture-caption>strong { margin-top:4px;color:#7c898d;font-weight:400; }
+.twin-campus-label,.twin-charge-label { padding:10px 13px;border-radius:8px;gap:8px;font-weight:600;line-height:1.5;box-shadow:0 3px 8px #20272b12; }
+.twin-campus-label { background:#424e52;border-color:#6d797c; }
+.twin-campus-label>span { font-size:23px; }
+.twin-campus-label strong { font-weight:500; }
+.twin-campus-label:after { bottom:-5px;left:22px;width:10px;height:10px;background:#424e52; }
+.twin-charge-label { background:#fff;color:#34738b;border-color:#d2e2e7; }
+.twin-gate-label { border-color:#cfd9d7;border-radius:6px;background:#fffffff2;color:#52656b; }
+.twin-slot-label { border-radius:3px;background:#ffffffe6;color:#687c84;font-weight:600;letter-spacing:.02em; }
+.twin-slot-label.twin-ev-label { color:#287680;border-color:#b7d8dc;background:#eef8f8; }
+.twin-zone-label { padding:8px 11px;border-color:#dce3e2;border-radius:8px;box-shadow:0 2px 6px #20272b0a; }
+.twin-zone-label strong { color:#39745b;font-size:19px; }
+.twin-zone-symbol { width:30px;height:30px;border-radius:7px;background:#edf5f0;color:#39745b;box-shadow:none; }
+.twin-traffic-hint { border-color:#d2dadd;border-radius:6px;background:#fff;color:#53616a; }
+.twin-list { border-color:var(--line);border-radius:10px;box-shadow:none; }
+.twin-list-heading { padding:18px 17px 5px; }
+.twin-list-heading h2 { font-size:16px;font-weight:650;letter-spacing:0; }
+.twin-list-heading h2 span { color:var(--muted);font-size:14px;font-weight:400; }
+.twin-list-heading>svg { color:#7e898e; }
+.twin-list-subtitle { padding:0 17px 13px;border-bottom-color:var(--line);font-size:11px; }
+.twin-list-scroll { padding:0 9px; }
+.twin-list-car { padding:14px 7px;border-bottom-color:#e9eded;border-radius:0; }
+.twin-list-car:hover { background:#f7f7f5; }
+.twin-list-car[aria-pressed=true] { background:#f5f0f6;box-shadow:inset 3px 0 var(--purple);border-bottom-color:#e9eded; }
+.twin-list-car>svg { color:#8c959a;flex-shrink:0; }
+.twin-list-thumbnail { height:46px;border-radius:5px;background:#f2f4f3;color:#718087; }
+.twin-list-car-info strong { font-size:13px;font-weight:650;line-height:1.45; }
+.twin-list-car-info small { color:#7b858b;font-size:11px; }
+.twin-status { margin-top:5px;font-size:11px;font-weight:500; }
+.twin-list-footer { border-top-color:var(--line);background:#fafaf9;color:var(--muted);font-size:11px;line-height:1.6; }
+.twin-list-footer small { font-size:10px; }
+.twin-detail { bottom:45px;width:286px;padding:18px;border-color:#ced6d8;border-radius:10px;background:#fff;box-shadow:0 4px 20px #20272b14;backdrop-filter:none; }
+.twin-detail-close { display:flex;align-items:center;justify-content:center;right:10px;top:10px;width:30px;height:30px;padding:0;border-radius:5px;color:#79868c; }
+.twin-detail-close:hover { background:#f0f2f1; }
+.twin-detail-eyebrow { display:block;padding-right:22px;color:var(--muted);font-size:10px;font-weight:500; }
+.twin-detail h3 { margin:8px 0 3px;font-size:23px;font-weight:650;line-height:1.35;letter-spacing:0; }
+.twin-detail dl { font-size:12px; }
+.twin-detail dl>div { padding:9px 0;border-color:#e9eded; }
+.twin-detail dt { color:var(--muted);font-size:10px; }
+.twin-detail dd { font-weight:500;line-height:1.6; }
+.twin-detail dd small { color:#838d92;font-size:10px; }
+.twin-model-key { color:var(--muted); }
+.twin-model-key i { width:11px;height:11px;border-radius:3px; }
+.twin-qr-only { margin:12px 0 0;padding:11px 10px;border-color:#ddd2e1;border-left:3px solid var(--purple);border-radius:5px;background:#f8f5f9;color:#65496e;font-size:11px;line-height:1.7; }
+.twin-qr-only strong { font-weight:600; }
+.twin-charge-note { padding:10px;border:1px solid #d8e6e6;border-radius:6px;background:#f0f7f6;color:#34717c;font-size:11px; }
+.twin-detail-actions button,.twin-detail-actions a { padding:10px;border:1px solid #d3dadd;border-radius:6px;background:#fff;color:#4d5e67;font-size:11px;font-weight:500; }
+.twin-detail-actions button:hover { background:#f4f5f4; }
+.twin-detail-actions a.twin-report-link { background:var(--purple);border-color:var(--purple);color:#fff; }
+.twin-footer { padding:14px 2px;color:#77838a;line-height:1.7; }
+.twin-footer input { accent-color:var(--purple); }
+.twin-loading,.twin-empty { color:var(--muted);font-size:13px; }
+.twin-empty { padding:38px 15px;line-height:1.7; }
+.twin-error { border-color:#e5d7b9;border-radius:7px;background:#fcf8ee;color:#86692e;line-height:1.7; }
+.twin-demo-controls,.twin-replay { border-color:var(--line);border-radius:8px;font-size:12px; }
+.twin-demo-controls strong { color:#87682b;font-weight:600; }
+.twin-demo-controls button { border-color:#d7dfe1;border-radius:5px;background:#f8f9f7; }
+.twin-demo-controls button:hover:not(:disabled) { border-color:#a7b2b7; }
+.twin-demo-controls span,.twin-replay span { color:var(--muted); }
+.twin-replay button { display:flex;border-radius:5px;background:var(--purple); }
+.twin-replay button:disabled { opacity:.4; }
+.twin-replay strong { font-variant-numeric:tabular-nums; }
+.twin-replay input[type=range] { accent-color:var(--purple); }
+.twin-replay input[type=date],.twin-replay select { padding:7px;border-color:var(--line);border-radius:5px;background:#fafaf9; }
+.twin-flat-map { background:#edf1ef; }
+.twin-flat-office { border-width:4px;border-radius:6px;background:#dfe5e4;color:#52676f;font-weight:600; }
+.twin-flat-grid button { border-radius:5px;background:#fff; }
+.twin-flat-grid span { font-size:9px; }
+.twin-flat-map>p { color:var(--muted);font-size:11px; }
+.twin-vehicle-photo,.twin-vehicle-showcase { border-radius:7px; }
+.twin-vehicle-photo figcaption { padding:10px 11px 8px; }
+.twin-vehicle-photo figcaption strong { color:#33464e;font-weight:600; }
+.twin-vehicle-photo figcaption span { font-size:10px; }
+.twin-vehicle-photo-frame { background:#fafbf9; }
+.twin-vehicle-photo>p { color:#7d8a90;font-size:9px; }
+.twin-vehicle-photo-empty strong { font-weight:500; }
+.twin-vehicle-photo-empty span { color:#8b989f;font-size:10px; }
+.twin-optional-model { font-size:11px; }
+.twin-optional-model>summary { font-weight:500; }
+.twin-optional-model>summary:focus-visible { outline:2px solid var(--purple); }
+.twin-vehicle-showcase { background:#f3f5f2; }
+.twin-vehicle-showcase-heading { font-size:11px;font-weight:600; }
+.twin-vehicle-showcase-heading small { font-size:9px; }
+.twin-vehicle-showcase-controls { font-size:10px; }
+.twin-vehicle-showcase-controls button { padding:6px;border-radius:5px;background:#fff; }
+
+/* Screen-only analytics refinements never change the printed report layout. */
+@media screen {
+  .kpn-dashboard { background:#f5f5f3 !important;color:#20272b; }
+  .kpn-dashboard .dashboard-panel,.kpn-dashboard .dashboard-category { border:1px solid #dce1e2 !important;border-radius:10px !important;background:#fff !important;box-shadow:none !important; }
+  .kpn-dashboard .dashboard-category:hover { border-color:#8e6b99 !important;background:#fcfafc !important; }
+  .kpn-dashboard .dashboard-category-arrow { background:#f3f3f0;color:#687279; }
+  .kpn-dashboard .dashboard-category:hover .dashboard-category-arrow { background:#eee5f0;color:#5b246b; }
+  .kpn-dashboard .dashboard-welcome-intro { border:1px solid #dce1e2;border-left:4px solid #c7a53c;background:#fff;color:#20272b; }
+  .kpn-dashboard .dashboard-welcome-intro p { color:#687279; }
+  .kpn-dashboard .dashboard-section-kicker { color:#5b246b;letter-spacing:.02em; }
+  .kpn-dashboard .dashboard-intro-icon { border:1px solid #e5dde8;background:#f7f3f8;color:#5b246b; }
+  .kpn-dashboard .kpn-dark-card { border:1px solid #dce1e2 !important;border-left:3px solid #5b246b !important;border-radius:10px !important;background:#fff !important;color:#20272b !important;box-shadow:none !important; }
+  .kpn-dashboard .kpn-dark-card .absolute { display:none; }
+  .kpn-dashboard .kpn-dark-card [class*="text-white"] { color:#20272b !important; }
+  .kpn-dashboard .kpn-dark-card [class*="text-white/"] { color:#687279 !important; }
+  .kpn-dashboard .kpn-dark-card [class*="bg-white/"] { background:#f3edf5 !important;color:#5b246b !important; }
+  .kpn-dashboard .kpn-dashboard-nav { background:#fff !important;border-color:#dce1e2 !important;box-shadow:none; }
+  .kpn-dashboard :is(.fu,.animate-slide-up,.animate-pulse) { animation:none !important; }
+  .kpn-dashboard [class*="shadow"] { box-shadow:none !important; }
+  .kpn-dashboard [class*="backdrop-blur"] { backdrop-filter:none !important; }
+  .kpn-dashboard [class*="rounded-[24px]"],.kpn-dashboard [class*="rounded-[22px]"] { border-radius:10px !important; }
+  .kpn-dashboard [class*="rounded-[16px]"],.kpn-dashboard [class*="rounded-[14px]"] { border-radius:7px !important; }
+  .kpn-dashboard [class*="text-[#4b1560]"],.kpn-dashboard [class*="text-[#101522]"] { color:#20272b !important; }
+  .kpn-dashboard [class*="text-[#765c7c]"],.kpn-dashboard [class*="text-[#8e8e93]"],.kpn-dashboard [class*="text-[#aeaeb2]"] { color:#687279 !important; }
+  .kpn-dashboard [class*="text-[#702082]"],.kpn-dashboard [class*="text-[#5547f7]"] { color:#5b246b !important; }
+  .kpn-dashboard [class*="bg-[#702082]"] { background:#5b246b !important; }
+  .kpn-dashboard [class*="bg-[#f8f3fa]"],.kpn-dashboard [class*="bg-[#f9f9fb]"] { background:#f6f6f3 !important; }
+  .kpn-dashboard [class*="border-[#eadfed]"],.kpn-dashboard [class*="border-[#f8f3fa]"] { border-color:#dce1e2 !important; }
+  .kpn-dashboard .dashboard-panel th { color:#687279 !important;background:#f5f6f4;font-weight:600;letter-spacing:0; }
+  .kpn-dashboard .dashboard-panel td { border-color:#e9eded; }
+  .kpn-dashboard button:focus-visible,.kpn-dashboard input:focus-visible,.kpn-dashboard select:focus-visible { outline:2px solid #5b246b;outline-offset:3px; }
+  .dashboard-document-modal { background:#20272b70;backdrop-filter:none; }
+  .dashboard-document-modal>div { border:1px solid #dce1e2;border-radius:10px !important;box-shadow:0 8px 35px #20272b20 !important; }
+  .dashboard-document-modal h3 { color:#20272b; }
+  .dashboard-document-modal [class*="bg-[#702082]"] { background:#5b246b; }
+  .dashboard-document-modal [class*="bg-[#f8f3fa]"] { background:#f5f6f4; }
+  .dashboard-document-modal [class*="border-[#d9cadd]"],.dashboard-document-modal [class*="border-[#eadfed]"] { border-color:#dce1e2; }
+}
+@media(max-width:1100px) {
+  .twin-header { gap:18px;padding:15px 20px; }
+  .twin-brand { min-width:auto; }
+  .twin-brand strong { font-size:18px; }
+  .twin-brand img { width:38px;height:38px; }
+  .twin-analytics { font-size:12px;padding:10px 12px; }
+  .twin-content { padding:18px; }
+  .twin-status-cards button { padding:12px 10px;gap:7px;font-size:12px; }
+  .twin-status-cards strong { font-size:20px; }
+  .twin-detail { width:260px; }
+  .twin-clock { font-size:11px; }
+}
+@media(max-width:760px) {
+  .twin-header { gap:12px;padding:14px 15px; }
+  .twin-brand { gap:9px; }
+  .twin-brand img { width:34px;height:34px; }
+  .twin-brand strong { font-size:17px; }
+  .twin-brand span { font-size:9px; }
+  .twin-search { padding:11px; }
+  .twin-search input { font-size:14px; }
+  .twin-analytics { padding:10px;gap:5px;font-size:11px; }
+  .twin-content { padding:14px 12px; }
+  .twin-topline { gap:10px;margin-bottom:14px; }
+  .twin-modes { gap:0; }
+  .twin-modes button { padding:10px 5px 12px;font-size:12px; }
+  .twin-live-badge { font-size:10px;padding:5px 6px; }
+  .twin-clock { font-size:10px;gap:4px; }
+  .twin-clock svg { width:13px; }
+  .twin-status-cards { gap:7px;margin-bottom:12px; }
+  .twin-status-cards button { min-width:133px;padding:12px 11px; }
+  .twin-status-cards button svg { width:17px;height:17px; }
+  .twin-status-cards strong { font-size:20px; }
+  .twin-paint-legend { gap:7px 12px;margin-bottom:14px;font-size:10px; }
+  .twin-paint-legend small { font-size:9px; }
+  .twin-map-toolbar { padding:3px;border-radius:7px; }
+  .twin-map-toolbar button { width:34px;height:38px; }
+  .twin-map-toolbar button svg { width:18px; }
+  .twin-camera-pad { grid-template-columns:repeat(2,32px); }
+  .twin-camera-pad button { height:34px; }
+  .twin-camera-help { font-size:8px;padding:4px 6px; }
+  .twin-map-watermark { padding:4px 6px;font-size:8px; }
+  .twin-campus-label,.twin-charge-label { padding:7px 9px;font-size:8px;border-radius:6px;gap:5px; }
+  .twin-campus-label>span { font-size:18px; }
+  .twin-gate-label { font-size:7px;padding:4px 6px; }
+  .twin-zone-label { padding:5px 7px;border-radius:6px; }
+  .twin-zone-symbol { width:23px;height:23px; }
+  .twin-zone-label strong { font-size:13px; }
+  .twin-detail { bottom:auto;left:auto;width:auto;padding:16px;box-shadow:none; }
+  .twin-detail h3 { font-size:22px; }
+  .twin-detail-actions button,.twin-detail-actions a { padding:11px;font-size:12px; }
+  .twin-list-car-info strong { font-size:14px; }
+  .twin-flat-grid span { font-size:8px; }
+  .kpn-dashboard .dashboard-welcome-header { align-items:flex-start;gap:10px; }
+  .kpn-dashboard .dashboard-welcome-header>div:last-child { flex-shrink:0; }
+  .kpn-dashboard .dashboard-intro-icon { width:48px;height:48px; }
+}
+@media(max-width:420px) {
+  .twin-brand span { font-size:8px; }
+  .twin-brand strong { font-size:15px; }
+  .twin-analytics { padding:10px 8px;font-size:10px; }
+  .twin-analytics>svg:first-child { display:none; }
+  .twin-clock { font-size:9px; }
+  .twin-clock>svg:first-child { display:none; }
+  .twin-live-badge { font-size:9px; }
+}
+
+/* Rounded monochrome screen chrome. The 3D model, status palette, controls and
+   printed documents keep their existing structure and behavior. */
+@media screen {
+  .fleet-twin { --purple:#252525;--ink:#252525;--muted:#707070;--line:#e7e7e7;background:#f4f4f4; }
+  .fleet-twin :is(button,a,input,select,summary):focus-visible { outline:3px solid #737373;outline-offset:3px; }
+  .twin-header { gap:28px;padding:24px 30px;background:rgba(255,255,255,.88);border-bottom-color:#e8e8e8;-webkit-backdrop-filter:saturate(130%) blur(22px);backdrop-filter:saturate(130%) blur(22px); }
+  .twin-brand strong { color:#252525;font-size:22px;font-weight:650;letter-spacing:-.6px; }
+  .twin-brand span { color:#707070;font-size:12px; }
+  .twin-search { min-height:52px;padding:12px 18px;border-color:#e5e5e5;border-radius:999px;background:#f0f0f0;color:#737373;box-shadow:inset 0 1px 3px #00000003; }
+  .twin-search input { font-size:15px; }
+  .twin-search input::placeholder { color:#737373; }
+  .twin-search:focus-within { border-color:#888;box-shadow:0 0 0 3px #2525250d; }
+  .twin-analytics { min-height:48px;padding:12px 20px;border-color:#252525;border-radius:999px;background:linear-gradient(150deg,#393939,#202020);font-size:14px;font-weight:550;box-shadow:0 3px 6px #00000012,inset 0 1px 0 #ffffff24; }
+  .twin-analytics:hover { background:#3c3c3c;border-color:#3c3c3c; }
+  .twin-content { padding:26px 28px; }
+  .twin-topline { gap:18px;margin-bottom:24px; }
+  .twin-modes { gap:4px;align-self:center;padding:5px;border:1px solid #e3e3e3;border-radius:999px;background:#eaeaea;box-shadow:inset 0 1px 3px #00000004; }
+  .twin-modes button { min-height:42px;padding:9px 18px;border-radius:999px;color:#656565;font-size:14px;font-weight:500; }
+  .twin-modes button[aria-pressed=true] { background:#292929;color:#fff;font-weight:550;box-shadow:0 2px 5px #0000001a,inset 0 1px 0 #ffffff24; }
+  .twin-modes button[aria-pressed=true]::after { content:none; }
+  .twin-live-badge { border-color:#dbe9e1;border-radius:999px;padding:8px 12px;background:#edf6f0;color:#387456;font-size:12px; }
+  .twin-live-badge.is-demo { border-color:#eee2c8;background:#faf5e9;color:#87682b; }
+  .twin-clock { color:#707070;font-size:13px; }
+  .twin-status-cards { gap:12px;margin-bottom:20px; }
+  .twin-status-cards button:first-child { --status-color:#252525 !important; }
+  .twin-status-cards button { min-height:76px;padding:17px;border-color:#e6e6e6;border-radius:22px;box-shadow:0 4px 12px #00000004;background:#fff;font-size:14px; }
+  .twin-status-cards button:hover { background:#fff;border-color:#bcbcbc;box-shadow:0 5px 16px #00000007; }
+  .twin-status-cards button[aria-pressed=true] { border-color:#333;background:#fff;box-shadow:0 0 0 1px #333,0 4px 14px #00000006; }
+  .twin-status-cards strong { color:#252525;font-size:25px;font-weight:650;letter-spacing:-.6px; }
+  .twin-paint-legend { margin-bottom:20px;color:#707070;font-size:12px; }
+  .twin-paint-legend small { color:#777;font-size:11px; }
+  .twin-map-panel { border-color:#e1e4e5;border-radius:28px;background:#edf1f3;box-shadow:0 8px 28px #00000005; }
+  .twin-map-toolbar,.twin-camera-pad { padding:6px;border-color:#ffffffd9;border-radius:24px;background:rgba(255,255,255,.84);box-shadow:0 8px 24px #0000000c,inset 0 0 0 1px #ffffff8c;-webkit-backdrop-filter:saturate(130%) blur(24px);backdrop-filter:saturate(130%) blur(24px); }
+  .twin-map-toolbar button { width:44px;height:44px;border-radius:50%;color:#626262; }
+  .twin-map-toolbar button+button { border-top:0; }
+  .twin-map-toolbar button:hover { color:#252525;background:#e8e8e8c9; }
+  .twin-map-toolbar button[aria-pressed=true] { color:#fff;background:#292929; }
+  .twin-camera-pad { grid-template-columns:repeat(2,40px);gap:4px;border-radius:22px; }
+  .twin-camera-pad>span { color:#707070;font-size:10px; }
+  .twin-camera-pad button { height:40px;border-radius:50%;color:#626262;background:#eeeeeecc; }
+  .twin-camera-pad button:hover { color:#252525;background:#ddd; }
+  .twin-camera-help,.twin-map-watermark { border-color:#ffffffbd;border-radius:999px;background:#ffffffd1;color:#666;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px); }
+  .twin-architecture-caption { color:#6e6e73; }
+  .twin-architecture-caption>strong { color:#86868b; }
+  .twin-campus-label { border-color:#505050;background:#2d2d2df2;box-shadow:0 5px 18px #00000017;border-radius:16px; }
+  .twin-campus-label:after { background:#2d2d2d; }
+  .twin-charge-label,.twin-gate-label { border-color:#e5e5eae6;border-radius:10px;background:#ffffffed;box-shadow:0 3px 12px #00000009; }
+  .twin-gate-label { color:#6e6e73; }
+  .twin-slot-label { border-radius:4px;background:#ffffffe3;color:#6e6e73; }
+  .twin-list { border-color:#e7e7e7;border-radius:28px;background:#fff;box-shadow:0 8px 28px #00000005; }
+  .twin-list-heading { padding:24px 22px 7px; }
+  .twin-list-heading h2 { color:#252525;font-size:19px;font-weight:650;letter-spacing:-.4px; }
+  .twin-list-heading h2 span,.twin-list-heading>svg { color:#777; }
+  .twin-list-subtitle { padding:0 22px 18px;border-bottom-color:#eee;color:#707070;font-size:12px; }
+  .twin-list-scroll { padding:8px 12px; }
+  .twin-list-car { gap:12px;padding:16px 10px;border-bottom-color:#eee;border-radius:18px; }
+  .twin-list-car:hover { background:#f6f6f6; }
+  .twin-list-car[aria-pressed=true] { background:#efefef;box-shadow:inset 0 0 0 1px #ddd;border-bottom-color:transparent; }
+  .twin-list-thumbnail { min-width:53px;height:52px;border-radius:16px;background:#f1f1f1; }
+  .twin-list-car-info strong { color:#252525;font-size:14px;font-weight:650; }
+  .twin-list-car-info small { color:#707070;font-size:12px; }
+  .twin-list-footer { border-top-color:#e7e7e7;background:#fafafa;color:#707070;padding:16px 20px;font-size:12px; }
+  .twin-detail { padding:23px;border-color:#ffffffed;border-radius:28px;background:#fffffff5;box-shadow:0 12px 36px #00000012;-webkit-backdrop-filter:saturate(130%) blur(20px);backdrop-filter:saturate(130%) blur(20px); }
+  .twin-detail-close { width:36px;height:36px;right:12px;top:12px;border-radius:50%;background:#efefef;color:#707070; }
+  .twin-detail-close:hover { color:#252525;background:#e2e2e2; }
+  .twin-detail-eyebrow { color:#707070;font-size:11px;padding-right:32px; }
+  .twin-detail h3 { color:#252525;font-size:26px;font-weight:650;letter-spacing:-.5px; }
+  .twin-detail dl>div { border-color:#eeeeF1; }
+  .twin-detail dt,.twin-detail dd small,.twin-model-key { color:#86868b; }
+  .twin-detail dd { color:#1d1d1f; }
+  .twin-qr-only { padding:14px;border:1px solid #e3e3e3;border-radius:18px;background:#f3f3f3;color:#555;font-size:12px; }
+  .twin-charge-note { border-radius:12px; }
+  .twin-detail-actions button,.twin-detail-actions a { min-height:44px;padding:12px;border-color:#dedede;border-radius:999px;background:#f2f2f2;color:#252525;font-size:13px; }
+  .twin-detail-actions button:hover { background:#e5e5e5; }
+  .twin-detail-actions a.twin-report-link { border-color:#252525;background:linear-gradient(150deg,#393939,#202020);color:#fff;box-shadow:0 2px 4px #0000000d; }
+  .twin-footer { padding-top:18px;color:#86868b; }
+  .twin-error,.twin-demo-controls,.twin-replay { border-radius:22px; }
+  .twin-demo-controls,.twin-replay { padding:15px 17px;border-color:#e5e5ea;background:#fff;box-shadow:0 2px 8px #00000003; }
+  .twin-demo-controls button,.twin-replay input[type=date],.twin-replay select { min-height:42px;padding:9px 13px;border-color:#dedede;border-radius:999px;background:#f2f2f2; }
+  .twin-replay button { min-height:42px;padding:10px 15px;border-radius:999px;background:#252525; }
+  .twin-flat-map { background:#f1f3f4; }
+  .twin-flat-office { border-radius:16px;color:#6e6e73;background:#e5e8eb;font-weight:600; }
+  .twin-flat-grid button { border-radius:12px; }
+  .twin-vehicle-photo,.twin-vehicle-showcase { border-color:#e5e5ea;border-radius:16px; }
+  .twin-vehicle-photo-frame,.twin-vehicle-showcase { background:#f5f5f7; }
+  .twin-vehicle-photo figcaption strong,.twin-vehicle-showcase-heading { color:#1d1d1f;font-weight:600; }
+  .twin-vehicle-photo figcaption span,.twin-vehicle-photo>p,.twin-vehicle-showcase-heading small,.twin-vehicle-showcase-controls { color:#86868b; }
+  .twin-vehicle-showcase-controls button { border-color:#e5e5ea;border-radius:9px;background:#fff;color:#6e6e73; }
+  .twin-optional-model { border-color:#e5e5ea;color:#6e6e73; }
+
+  .kpn-dashboard { color:#252525;background:#f4f4f4 !important; }
+  .kpn-dashboard .dashboard-panel,.kpn-dashboard .dashboard-category { border:1px solid #e7e7e7 !important;border-radius:28px !important;box-shadow:0 5px 18px #00000005 !important;background:#fff !important; }
+  .kpn-dashboard .dashboard-category:hover { border-color:#ccc !important;background:#fff !important;box-shadow:0 8px 24px #00000009 !important; }
+  .kpn-dashboard .dashboard-category-arrow { width:36px;height:36px;border-radius:50%;background:#eee;color:#555; }
+  .kpn-dashboard .dashboard-category:hover .dashboard-category-arrow { background:#292929;color:#fff; }
+  .kpn-dashboard .dashboard-welcome-header { padding-block:16px;border-color:#e7e7e7;border-radius:24px;background:#ffffffe6;box-shadow:0 3px 14px #00000004;-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px); }
+  .kpn-dashboard .dashboard-welcome-header button { min-height:44px;border-radius:999px; }
+  .kpn-dashboard .dashboard-welcome-intro { padding:36px;border:1px solid #fff;border-radius:30px;background:radial-gradient(ellipse at 100% 0%,#ffe8dd 0%,transparent 60%),#fff;color:#252525;box-shadow:0 5px 18px #00000004; }
+  .kpn-dashboard .dashboard-welcome-intro h2 { color:#252525;font-size:34px;font-weight:650;letter-spacing:-.8px; }
+  .kpn-dashboard .dashboard-welcome-intro p { color:#707070;font-size:15px;line-height:1.75; }
+  .kpn-dashboard .dashboard-section-kicker { color:#666;letter-spacing:0;font-size:13px; }
+  .kpn-dashboard .dashboard-intro-icon { border-color:#e7e7e7;border-radius:50%;background:#fff;color:#252525;box-shadow:0 4px 14px #00000005; }
+  .kpn-dashboard .dashboard-category { padding:24px; }
+  .kpn-dashboard .dashboard-category>div:first-of-type { border-radius:50%;background:#f1f1f1 !important;color:#444 !important; }
+  .kpn-dashboard .dashboard-category h3 { font-weight:650;letter-spacing:-.3px; }
+  .kpn-dashboard .dashboard-category p { color:#707070;font-size:13px;line-height:1.65; }
+  .kpn-dashboard .kpn-dark-card { border:1px solid #e7e7e7 !important;border-radius:28px !important;background:#fff !important;color:#252525 !important;box-shadow:0 5px 18px #00000005 !important; }
+  .kpn-dashboard .kpn-dark-card [class*="text-white"] { color:#1d1d1f !important; }
+  .kpn-dashboard .kpn-dark-card [class*="text-white/"] { color:#86868b !important; }
+  .kpn-dashboard .kpn-dark-card [class*="bg-white/"] { background:#f0f0f0 !important;color:#444 !important; }
+  .kpn-dashboard .kpn-dashboard-nav { border-color:#e5e5ea !important;background:#ffffffd9 !important;box-shadow:0 1px 8px #00000003;-webkit-backdrop-filter:saturate(180%) blur(22px);backdrop-filter:saturate(180%) blur(22px); }
+  .kpn-dashboard [class*="rounded-[24px]"],.kpn-dashboard [class*="rounded-[22px]"] { border-radius:28px !important; }
+  .kpn-dashboard [class*="rounded-[16px]"],.kpn-dashboard [class*="rounded-[14px]"] { border-radius:18px !important; }
+  .kpn-dashboard [class*="text-[#4b1560]"],.kpn-dashboard [class*="text-[#101522]"],.kpn-dashboard [class*="text-[#20272b]"] { color:#1d1d1f !important; }
+  .kpn-dashboard [class*="text-[#765c7c]"],.kpn-dashboard [class*="text-[#8e8e93]"],.kpn-dashboard [class*="text-[#aeaeb2]"],.kpn-dashboard [class*="text-[#687279]"] { color:#6e6e73 !important; }
+  .kpn-dashboard [class*="text-[#702082]"],.kpn-dashboard [class*="text-[#5547f7]"],.kpn-dashboard [class*="text-[#5b246b]"] { color:#444 !important; }
+  .kpn-dashboard [class*="text-[#5e35b1]"],.kpn-dashboard [class*="text-[#8b3c98]"] { color:#444 !important; }
+  .kpn-dashboard [class*="bg-[#702082]"] { background:#292929 !important; }
+  .kpn-dashboard button[class*="bg-[#4b1560]"] { background:#292929 !important; }
+  .kpn-dashboard .dashboard-panel div[class*="bg-[#4b1560]"] { background:#1d1d1f; }
+  .kpn-dashboard [class*="border-t-[#4b1560]"] { border-top-color:#1d1d1f; }
+  .kpn-dashboard [class*="bg-[#f8f3fa]"],.kpn-dashboard [class*="bg-[#f9f9fb]"] { background:#f5f5f7 !important; }
+  .kpn-dashboard [class*="bg-[#eadfed]"] { background:#e8e8ed !important; }
+  .kpn-dashboard [class*="border-[#eadfed]"],.kpn-dashboard [class*="border-[#dce1e2]"],.kpn-dashboard [class*="border-[#f8f3fa]"] { border-color:#e5e5ea !important; }
+  .kpn-dashboard .dashboard-panel th { color:#6e6e73 !important;background:#fafafc; }
+  .kpn-dashboard .dashboard-panel td { border-color:#eeeeF1; }
+  .kpn-dashboard button:focus-visible,.kpn-dashboard input:focus-visible,.kpn-dashboard select:focus-visible { outline:3px solid #737373;outline-offset:3px; }
+  .kpn-dashboard :is(input,select) { border-radius:999px; }
+  .kpn-dashboard input:focus,.kpn-dashboard select:focus { border-color:#777 !important;box-shadow:0 0 0 3px #2525250d !important; }
+  .dashboard-document-modal { background:#1d1d1f66;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px); }
+  .dashboard-document-modal>div { border-color:#e5e5ea;border-radius:24px !important;box-shadow:0 20px 80px #00000029 !important; }
+  .dashboard-document-modal h3 { color:#1d1d1f; }
+  .dashboard-document-modal [class*="bg-[#702082]"],.dashboard-document-modal button[class*="bg-[#4b1560]"] { background:#292929; }
+  .dashboard-document-modal [class*="text-[#702082]"] { color:#444; }
+
+  @media(max-width:1100px) {
+    .twin-header { padding:18px 22px;gap:20px; }
+    .twin-brand strong { font-size:19px; }
+    .twin-content { padding:22px 20px; }
+    .twin-status-cards button { padding:15px 12px; }
+    .twin-status-cards strong { font-size:23px; }
+  }
+  @media(max-width:760px) {
+    .twin-header { padding:18px 16px;gap:14px; }
+    .twin-brand strong { font-size:17px; }
+    .twin-search { padding:12px 13px; }
+    .twin-analytics { padding:11px 12px;border-radius:11px; }
+    .twin-content { padding:18px 13px; }
+    .twin-topline { gap:12px;margin-bottom:18px; }
+    .twin-modes { gap:3px;border-radius:999px;padding:5px; }
+    .twin-modes button { min-height:44px;padding:9px 7px;font-size:13px; }
+    .twin-status-cards { gap:9px;margin-bottom:16px; }
+    .twin-status-cards button { min-width:154px;min-height:74px;padding:14px;border-radius:22px;font-size:13px; }
+    .twin-status-cards strong { font-size:23px; }
+    .twin-paint-legend { margin-bottom:17px; }
+    .twin-map-panel { border-radius:26px; }
+    .twin-map-toolbar { padding:4px;border-radius:26px; }
+    .twin-map-toolbar button { width:44px;height:44px;border-radius:50%; }
+    .twin-camera-pad { grid-template-columns:repeat(2,40px);padding:5px;border-radius:20px; }
+    .twin-camera-pad button { height:44px;border-radius:50%; }
+    .twin-campus-label,.twin-charge-label,.twin-gate-label { border-radius:8px; }
+    .twin-detail { padding:20px;border-radius:24px;box-shadow:0 4px 16px #00000004; }
+    .twin-detail h3 { font-size:23px; }
+    .twin-list { border-radius:26px; }
+    .twin-list-heading { padding:20px 18px 6px; }
+    .twin-list-subtitle { padding:0 18px 14px; }
+    .kpn-dashboard .dashboard-welcome-intro { padding:28px 24px;border-radius:28px; }
+    .kpn-dashboard .dashboard-welcome-intro h2 { font-size:29px; }
+    .kpn-dashboard .dashboard-panel,.kpn-dashboard .dashboard-category { border-radius:24px !important; }
+    .kpn-dashboard .dashboard-category { padding:20px; }
+  }
+  @media(max-width:420px) {
+    .twin-brand strong { font-size:15px; }
+    .twin-analytics { padding:10px 9px; }
+  }
+}
 .thamaka-flat{height:100%;display:flex;flex-direction:column;gap:10px;padding:22px 14px 55px;min-width:0;background:#dce7df}.thamaka-flat>svg{flex:1;width:100%;min-height:260px;border-radius:16px;background:#b7c39b}.thamaka-flat>p{font-size:10px;color:#506971;text-align:center}.thamaka-flat-cars{max-height:145px;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:7px}.thamaka-flat-cars button{display:flex;gap:7px;align-items:center;background:#f6f8ee;border-radius:10px;padding:8px;font-size:10px;text-align:left}.thamaka-flat-cars button[aria-pressed=true]{outline:2px solid #8c59b6}
-.twin-gate-label[data-site-key="entry"]{background:#197753;color:#fff;border-color:#5da580}.twin-gate-label[data-site-key="exit"]{background:#c7434c;color:#fff;border-color:#e59096}

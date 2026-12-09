@@ -50,3 +50,4 @@ export default function ThamakaFlatMap({vehicles,visible,selectedId,onSelect}) {
     <p>ผังท่ามะกาอิงภาพอ้างอิง · ไม่ใช่ GPS หรือแบบสำรวจ · เบิก–คืนด้วย QR ที่รถเท่านั้น</p>
   </div>
 }
+

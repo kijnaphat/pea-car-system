@@ -8,15 +8,16 @@ import { supabase } from '@/lib/supabaseClient'
 import { loadFleetSnapshot } from '@/lib/fleetSnapshot'
 import { startVisiblePolling } from '@/lib/visiblePolling'
 import { FLEET_STATUSES, dayBounds, demoSnapshot, movementEvents, replaySnapshot } from '@/lib/fleetDigitalTwin'
-import { getCarImage } from '@/lib/carImages'
 import { vehicleStyle, FLEET_PAINTS } from '@/lib/fleetVehicleStyle'
 import { thamakaVehicles, thamakaLabels as siteLabels, thamakaSlots as displayedParkingSlots, siteChargingBays } from '@/lib/thamakaSiteLayout'
 import { restingPose } from '@/lib/fleetCharging'
 import FleetVehicleGlyph from './FleetVehicleGlyph'
+import FleetVehiclePhoto from './FleetVehiclePhoto'
 import ThamakaFlatMap from './ThamakaFlatMap'
 import './fleet-twin.css'
 
 const Scene = dynamic(() => import('./ThamakaScene'), { ssr: false, loading: () => <div className="twin-loading">กำลังจัดผังท่ามะกา 3D…</div> })
+const VehicleShowcase = dynamic(() => import('./FleetVehicleShowcase'), { ssr: false, loading: () => <div className="twin-car-image">กำลังสร้างโมเดลรถ…</div> })
 const empty = { carsDataRaw: [], activeLogs: [], latestLogs: [], latestCharges: [], parkingSlots: [], maintenanceRecords: [] }
 const icons = { available: Car, on_trip: Route, charging: Zap, maintenance: Wrench, unknown: Clock }
 const todayThai = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' })
@@ -32,6 +33,15 @@ class SceneBoundary extends Component {
 function Status({ status }) {
   const info = FLEET_STATUSES[status] || FLEET_STATUSES.unknown
   return <span className="twin-status" style={{ color: info.color }}><i style={{ background: info.color }} />{info.label}</span>
+}
+
+function OptionalVehicleModel({ car, safeMap }) {
+  const [open, setOpen] = useState(false)
+  if (safeMap) return null
+  return <details className="twin-optional-model" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>ดูโมเดล 3D เพิ่มเติม</summary>
+    {open && <SceneBoundary key={`preview-${car.id}`} fallback={<div className="twin-car-image"><FleetVehicleGlyph car={car} size={150}/></div>}><VehicleShowcase key={car.id} car={car}/></SceneBoundary>}
+  </details>
 }
 
 export default function FleetDigitalTwin({ onAnalytics }) {
@@ -211,9 +221,9 @@ export default function FleetDigitalTwin({ onAnalytics }) {
   const flatMap = <ThamakaFlatMap vehicles={vehicles} visible={visible} selectedId={selectedId} onSelect={select}/>
 
   return <section className="fleet-twin" aria-label="ลานรถดิจิทัล">
-    <header className="twin-header"><div className="twin-brand"><img src="/pea_logo.png" alt="PEA" /><div><span>PEA THAMAKA SMART CAR</span><strong>Thamaka Digital Twin</strong></div></div>
+    <header className="twin-header"><div className="twin-brand"><img src="/pea_logo.png" alt="PEA" /><div><span>PEA SMART CAR · ท่ามะกา</span><strong>สถานะรถและลานจอด</strong></div></div>
       <label className="twin-search"><Search size={19} /><input aria-label="ค้นหารถในลาน" placeholder="ค้นหาทะเบียนรถ, ผู้ขับ, สถานที่..." value={query} onChange={event => { setQuery(event.target.value); setSelectedId(null) }} /></label>
-      <button onClick={onAnalytics} className="twin-analytics"><LayoutGrid size={17} />สถิติและรายงานเดิม<ArrowUpRight size={16} /></button>
+      <button onClick={onAnalytics} className="twin-analytics"><LayoutGrid size={17} />สถิติและรายงาน<ArrowUpRight size={16} /></button>
     </header>
     <div className="twin-content">
       <div className="twin-topline"><div className="twin-modes" aria-label="โหมดลานรถ">{[['live','สถานะปัจจุบัน'],['replay','ดูย้อนหลัง'],['demo','โหมดสาธิต']].map(([key,label]) => <button key={key} aria-pressed={mode===key} disabled={key==='replay' && !snapshot.carsDataRaw.length} onClick={() => switchMode(key)}>{label}</button>)}</div>
@@ -221,7 +231,7 @@ export default function FleetDigitalTwin({ onAnalytics }) {
         <span className="twin-clock"><CalendarDays size={15} />{clock?.toLocaleDateString('th-TH',{timeZone:'Asia/Bangkok',day:'numeric',month:'short',year:'numeric'}) || '—'}<Clock size={15}/>{clock?.toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}) || '—'}</span>
       </div>
       <div className="twin-status-cards">{[['all','ทั้งหมด',LayoutGrid,'#6b21a8',vehicles.length],...Object.entries(FLEET_STATUSES).filter(([key])=>key!=='unknown').map(([key,info])=>[key,info.label,icons[key],info.color,counts[key]])].map(([key,label,Icon,color,count])=> <button key={key} aria-pressed={filter===key} onClick={()=>{setFilter(key);setSelectedId(null)}} style={{'--status-color':color}}><Icon size={23}/><span>{label}</span><strong>{count}</strong></button>)}</div>
-      <div className="twin-paint-legend" aria-label="สีโมเดลรถตามกรรมสิทธิ์"><span>สีตัวรถในผัง:</span>{['owned','rental','electric'].map(key=><span key={key}><i style={{background:FLEET_PAINTS[key].color}}/>{FLEET_PAINTS[key].label}</span>)}<small>รถลูกค้า / มอเตอร์ไซค์ = สีอื่น · ภาพจำลอง</small></div>
+      <div className="twin-paint-legend" aria-label="สีโมเดลรถตามกรรมสิทธิ์"><span>สีตัวรถในผัง:</span>{['owned','rental','electric'].map(key=><span key={key}><i style={{background:FLEET_PAINTS[key].color}}/>{FLEET_PAINTS[key].label}</span>)}<span><i style={{background:FLEET_PAINTS.unknown.color}}/>{FLEET_PAINTS.unknown.label}</span><small>รถลูกค้า / มอเตอร์ไซค์ = สีอื่น · ภาพจำลอง</small></div>
       {error && <div className="twin-error" role="alert">{error} · {scene ? 'คงข้อมูลครั้งล่าสุดไว้ ไม่ใช่สถานะสด' : 'ยังไม่สามารถโหลดข้อมูลได้'} <button onClick={()=>switchMode(mode)}>ลองอีกครั้ง</button></div>}
       {mode==='demo' && <div className="twin-demo-controls"><strong>ข้อมูลสาธิต 25 คัน</strong><button disabled={!selected || selected.status!=='available'} onClick={()=>demoAction('out')}>สาธิตเบิกรถ</button><button disabled={!selected || selected.status!=='on_trip'} onClick={()=>demoAction('back')}>สาธิตคืนรถ</button><button disabled={!selected?.chargingBay || selected.status!=='available'} onClick={()=>demoAction('charge')}>สาธิตเริ่มชาร์จ</button><button disabled={!selected || selected.status!=='charging'} onClick={()=>demoAction('uncharge')}>สาธิตจบชาร์จ</button><button onClick={()=>demoAction('random')}>ส่งรถออก 3 คัน</button><button onClick={()=>demoAction('all')}>คืนรถทั้งหมด</button><button onClick={()=>demoAction('reset')}>รีเซ็ตสาธิต</button><span>การสาธิตไม่ส่ง Discord และไม่แก้ฐานข้อมูล</span></div>}
       {mode==='replay' && <div className="twin-replay">
@@ -237,11 +247,12 @@ export default function FleetDigitalTwin({ onAnalytics }) {
           <div className="twin-map" aria-label="แผนผังสำนักงานจำลองและช่องจอด">
             {busy && !scene ? <div className="twin-loading">กำลังโหลดข้อมูล…</div> : safeMap ? flatMap : <SceneBoundary fallback={flatMap}><Scene key={sceneEpoch} vehicles={vehicles} selectedId={selectedId} onSelect={select} moves={scene?.moves || []} visibleIds={visibleIds} labelsHost={labelsHost} trafficHost={trafficHost} labels={labels} view={view} focus={focus} reducedMotion={reduced} ambientTraffic={mode!=='replay'} /></SceneBoundary>}
             {!safeMap && <div className="twin-world-labels" ref={labelsHost} aria-hidden="true">
-              {labels && displayedParkingSlots(vehicles).map(slot=><span key={slot.slotNo} className="twin-slot-label" data-world-x={slot.parking.x+Math.sin(slot.parking.yaw)*2.2} data-world-y=".15" data-world-z={slot.parking.z+Math.cos(slot.parking.yaw)*2.2}>{slot.slotCode}</span>)}
-              {labels && siteLabels(vehicles).map(label=><div key={label.key} data-site-key={label.key} className={label.primary ? 'twin-campus-label' : 'twin-gate-label'} data-world-x={label.x} data-world-y={label.y} data-world-z={label.z}>{label.primary ? <><span>◈</span><div>{label.label}<strong>{label.detail}</strong></div></> : label.label}</div>)}
+              {labels && displayedParkingSlots(vehicles).map(slot=><span key={slot.slotNo} className="twin-slot-label" data-world-x={slot.parking.x} data-world-y=".15" data-world-z={slot.parking.z+(slot.parking.yaw===0?2.2:-2.2)}>{slot.slotCode}</span>)}
+              {labels && siteLabels(vehicles).map(label=><div key={label.key} className={label.primary ? 'twin-campus-label' : 'twin-gate-label'} data-world-x={label.x} data-world-y={label.y} data-world-z={label.z}>{label.primary ? <><span>◈</span><div>{label.label}<strong>{label.detail}</strong></div></> : label.label}</div>)}
               {labels && chargingBays.map(bay=><span key={bay.code} className="twin-slot-label twin-ev-label" data-world-x={bay.x} data-world-y=".2" data-world-z={bay.z-2.7}>{bay.code}</span>)}
             </div>}
           </div>
+          {!safeMap && <div className="twin-architecture-caption" aria-hidden="true"><span>THAMAKA</span><strong>โมเดลสถาปัตยกรรม · ลานรถดิจิทัล</strong></div>}
           <div className="twin-map-toolbar">
             <button aria-label="ขยายผัง" onClick={()=>setView(value=>({...value,zoom:Math.min(2.5,value.zoom+.2)}))}><ZoomIn size={20}/></button>
             <button aria-label="ย่อผัง" onClick={()=>setView(value=>({...value,zoom:Math.max(.55,value.zoom-.2)}))}><ZoomOut size={20}/></button>
@@ -259,10 +270,11 @@ export default function FleetDigitalTwin({ onAnalytics }) {
             <button aria-label="ลดมุมกล้องลง" disabled={view.top} onClick={()=>setView(value=>({...value,tilt:value.tilt-1}))}><ChevronDown size={18}/></button>
           </div>}
           {!safeMap && <span className="twin-camera-help">{view.top?'มุมบน · ลากเพื่อเลื่อน':view.drag==='pan'?'ลากเพื่อเลื่อน · สลับปุ่มเพื่อหมุน':'ลากเพื่อหมุนรอบลาน · 2 นิ้วเลื่อน/ซูม'}</span>}
-          <span className="twin-map-watermark"><span className="twin-zoom-hint">ซูมเพื่อดูเลขช่อง · </span>ท่ามะกา · ผังอิงภาพ ไม่ใช่แบบสำรวจ / GPS</span>
+          <span className="twin-map-watermark"><span className="twin-zoom-hint">ซูมเพื่อดูเลขช่อง · </span>ผังสำนักงานจำลอง · ไม่ใช่ GPS</span>
           <span className="twin-traffic-hint" ref={trafficHost} hidden aria-live="off"/>
           {selected && <article className="twin-detail" aria-label="ข้อมูลรถที่เลือก"><button className="twin-detail-close" aria-label="ปิดข้อมูลรถ" onClick={()=>{setSelectedId(null);setFocus(null)}}><X size={18}/></button><span className="twin-detail-eyebrow">รถ #{selected.id} · ช่องประจำ {selected.slotCode}</span><h3>{selected.plate_number}</h3><Status status={selected.status}/>
-            <div className="twin-car-image">{getCarImage(selected) ? <img src={getCarImage(selected)} alt={selected.model || 'รถที่เลือก'} loading="lazy"/> : <Car size={70}/>}</div>
+            <FleetVehiclePhoto key={selected.id} car={selected}/>
+            <OptionalVehicleModel key={selected.id} car={selected} safeMap={safeMap}/>
             <dl><div><dt>รุ่น / ประเภท</dt><dd>{selected.model || '—'} · {selected.car_type || selected.fuel_type}</dd></div><div><dt>{selected.trip?'ผู้ขับปัจจุบัน':'ผู้ใช้งานล่าสุด'}</dt><dd>{selected.driver}</dd></div><div><dt>แผนก</dt><dd>{selected.departments?.name || 'ไม่ระบุ'}</dd></div>{selected.trip && <><div><dt>เวลาออก</dt><dd>{timeText(selected.trip.start_time)}</dd></div><div><dt>งาน / สถานที่บันทึก</dt><dd>{selected.location || 'ไม่ระบุ'}</dd></div></>}{selected.battery!==null && <div><dt>แบตที่บันทึกล่าสุด</dt><dd>{selected.battery}% <small>{timeText(selected.batteryAt)} · ไม่ใช่ค่าปัจจุบันจากเซนเซอร์</small></dd></div>}</dl>
             <div className="twin-model-key"><i style={{background:selectedStyle.color}}/>{selectedStyle.label} · {selectedStyle.paintLabel} · สีในผังจำลอง</div>
             {selected.status==='charging' && selected.chargingBay && <p className="twin-charge-note"><Zap size={17}/>จุดชาร์จจำลอง {selected.chargingBay.code} · ช่องประจำ {selected.slotCode} ยังเป็นช่องเดิม</p>}

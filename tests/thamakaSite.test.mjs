@@ -126,3 +126,4 @@ test('junction paint stays clear and the front loop does not cover building foot
   assert.ok(campus.includes('RoadBridge'))
   assert.ok(!campus.includes('roadDashes('),'must not inherit Kamphaeng Saen junction coordinates')
 })
+

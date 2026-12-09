@@ -186,3 +186,4 @@ function GateArrows() {
     <Block at={[0,0,0]} size={[.18,.015,3]} color={a.color}/>
     {[-1,1].map(sign=><Block key={sign} at={[sign*.33,0,1.3]} size={[.14,.015,1.2]} rotation={[0,sign*.6,0]} color={a.color}/>)}</group>)}</group>
 }
+

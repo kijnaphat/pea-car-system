@@ -9,7 +9,7 @@ function Part({ position, size, color, ...props }) {
   return <mesh position={position} castShadow {...props}><boxGeometry args={size}/><meshStandardMaterial color={color} roughness={.95}/></mesh>
 }
 
-const Worker = memo(function Worker({ person, register }) {
+export const Worker = memo(function Worker({ person, register }) {
   const pose=person.path ? person.officeVisitor?officeWalkingPose(person):walkingPose(person) : person
   const root=useRef(),leftLeg=useRef(),rightLeg=useRef(),leftArm=useRef(),rightArm=useRef()
   useEffect(()=>{
@@ -37,8 +37,6 @@ const Worker = memo(function Worker({ person, register }) {
     </group>}
   </group>
 })
-
-export { Worker }
 
 export default memo(function FleetCampusLife({ reducedMotion, bounds }) {
   const {invalidate}=useThree(),actors=useRef(new Map())

@@ -36,6 +36,12 @@ yarn-error.log*
 # vercel
 .vercel
 
+# Local Supabase state and private import artifacts never belong to this site.
+/supabase/.temp/
+/supabase/.branches/
+/outputs/
+*.private.*
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
