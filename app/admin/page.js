@@ -16,7 +16,7 @@ import { markFleetChanged } from '@/lib/fleetSnapshot'
 import './admin-ui.css'
 
 // เพิ่ม is_visible เข้าไปใน initial data (ค่าเริ่มต้นให้แสดงผล)
-const initialCarData = { plate_number: '', model: '', car_type: '', fuel_type: 'ดีเซล', status: 'available', budget: '', department_id: '', usage_type: '', ownership_type: '', is_visible: true, image_path: '' }
+const initialCarData = { plate_number: '', model: '', car_type: '', fuel_type: '', status: 'available', budget: '', department_id: '', usage_type: '', ownership_type: '', is_visible: true, image_path: '' }
 const initialStaffData = { staff_code: '', full_name: '', position: '', department_id: '' }
 const initialTaskData = { name: '', department_id: '' }
 const initialDepartmentData = { name: '' }
@@ -168,7 +168,7 @@ export default function AdminDashboard() {
     delete cleanData.departments 
 
     if (type === 'cars') {
-      setCarData({ ...cleanData, department_id: cleanData.department_id || '', image_path: cleanData.image_path || '' })
+      setCarData({ ...cleanData, fuel_type: cleanData.fuel_type || '', department_id: cleanData.department_id || '', image_path: cleanData.image_path || '' })
       setCarImageFile(null)
       setCarImagePreview(getCarImage(cleanData) || '')
       setRemoveCarImage(false)
@@ -289,6 +289,7 @@ export default function AdminDashboard() {
     if (payload.department_id !== undefined) {
       payload.department_id = payload.department_id ? parseInt(payload.department_id) : null
     }
+    if (table === 'cars') payload.fuel_type = payload.fuel_type || null
 
     if (editingId) {
       let oldData = null;
@@ -635,7 +636,7 @@ export default function AdminDashboard() {
                   <div><label className={labelStyle}>ทะเบียนรถ *</label><input type="text" required placeholder="เช่น 1กข-1234 กทม." value={carData.plate_number} onChange={e => setCarData({...carData, plate_number: e.target.value})} className={inputStyle} /></div>
                   <div><label className={labelStyle}>ยี่ห้อ / รุ่น</label><input list="car-model-options" type="text" placeholder="เลือกหรือพิมพ์รุ่นใหม่" value={carData.model} onChange={e => setCarData({...carData, model: e.target.value})} className={inputStyle} /><datalist id="car-model-options">{modelOptions.map(value => <option key={value} value={value} />)}</datalist></div>
                   <div><label className={labelStyle}>ประเภทรถ</label><input list="car-type-options" type="text" placeholder="เลือกหรือพิมพ์ประเภทใหม่" value={carData.car_type} onChange={e => setCarData({...carData, car_type: e.target.value})} className={inputStyle} /><datalist id="car-type-options">{carTypeOptions.map(value => <option key={value} value={value} />)}</datalist></div>
-                  <div><label className={labelStyle}>ประเภทพลังงาน</label><select value={carData.fuel_type} onChange={e => setCarData({...carData, fuel_type: e.target.value})} className={inputStyle}><option value="ดีเซล">ดีเซล</option><option value="เบนซิน">เบนซิน</option><option value="Gas">Gasoline</option><option value="EV">ไฟฟ้า (EV)</option><option value="Hybrid">ไฮบริด</option></select></div>
+                  <div><label className={labelStyle}>ประเภทพลังงาน</label><select value={carData.fuel_type || ''} onChange={e => setCarData({...carData, fuel_type: e.target.value})} className={inputStyle}><option value="">-- ยังไม่ระบุพลังงาน --</option><option value="ดีเซล">ดีเซล</option><option value="เบนซิน">เบนซิน</option><option value="Gas">Gasoline</option><option value="EV">ไฟฟ้า (EV)</option><option value="Hybrid">ไฮบริด</option></select></div>
 
                   <div><label className={labelStyle}>กรรมสิทธิ์</label><select value={carData.ownership_type || ''} onChange={e => setCarData({...carData, ownership_type: e.target.value})} className={inputStyle}><option value="">-- เลือกกรรมสิทธิ์ --</option><option value="รถของการไฟฟ้า">รถของการไฟฟ้า</option><option value="รถเช่า">รถเช่า</option><option value="รถยืมใช้">รถยืมใช้</option></select></div>
                   <div>
@@ -779,7 +780,7 @@ export default function AdminDashboard() {
                           <td className="p-4 px-4"><p className="text-[#fffaf0] font-medium text-[13px]">{item.model || 'N/A'}</p><p className="text-[11px] text-[#c9b8cd] mt-0.5">{item.car_type || '-'}</p></td>
                           <td className="p-4 px-4">
                             <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-medium uppercase tracking-wider rounded-md border ${item.fuel_type === 'EV' ? 'bg-[#34c759]/10 text-[#34c759] border-[#34c759]/20' : 'bg-[#ff9f0a]/10 text-[#ff9f0a] border-[#ff9f0a]/20'}`}>
-                              <Icon icon={item.fuel_type === 'EV' ? "ph:lightning" : "ph:gas-pump"} width="12" height="12" /> {item.fuel_type === 'EV' ? 'EV Mode' : 'Gasoline'}
+                              <Icon icon={item.fuel_type === 'EV' ? "ph:lightning" : "ph:gas-pump"} width="12" height="12" /> {item.fuel_type === 'EV' ? 'EV Mode' : item.fuel_type || 'ยังไม่ระบุพลังงาน'}
                             </span>
                           </td>
                           <td className="p-4 px-4 text-[#c9b8cd] text-[13px]">{item.departments?.name || 'Unassigned'}</td>

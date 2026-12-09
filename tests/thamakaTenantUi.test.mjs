@@ -66,3 +66,14 @@ test('Thamaka custom map retains the latest vehicle model and independent traffi
   assert.match(thamaka, /controllerFactory=\{createThamakaTraffic\}/)
   assert.match(thamaka, /initialOrbit=\{THAMAKA_ORBIT\}/)
 })
+
+test('administrator vehicle edits preserve unknown fuel without silently choosing diesel', () => {
+  const admin = read('app/admin/page.js')
+  assert.match(admin, /const initialCarData = \{[^\n]*fuel_type: ''/)
+  assert.match(admin, /fuel_type: cleanData\.fuel_type \|\| ''/)
+  assert.match(admin, /value=\{carData\.fuel_type \|\| ''\}/)
+  assert.match(admin, /<option value="">-- ยังไม่ระบุพลังงาน --<\/option>/)
+  assert.match(admin, /if \(table === 'cars'\) payload\.fuel_type = payload\.fuel_type \|\| null/)
+  assert.match(admin, /item\.fuel_type \|\| 'ยังไม่ระบุพลังงาน'/)
+  assert.doesNotMatch(admin, /fuel_type === 'EV' \? 'EV Mode' : 'Gasoline'/)
+})
