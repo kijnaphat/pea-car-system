@@ -1,0 +1,34 @@
+@media screen {
+  .fleet-report-render-host { position: fixed; left: -12000px; top: 0; width: 1123px; height: 794px; pointer-events: none; }
+  .kpn-reference-header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .fleet-export-trigger { display: flex; align-items: center; justify-content: center; width: 41px; height: 41px; border: 1px solid #e4e4e6; border-radius: 50%; background: #fff; color: #292929; box-shadow: 0 2px 5px #00000004; }
+  .fleet-export-trigger:hover { background: #f0f1f3; }
+  .fleet-export-overlay { position: fixed; inset: 0; z-index: 600; display: flex; align-items: center; justify-content: center; padding: 20px; background: #24242966; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .fleet-export-dialog { width: 100%; max-width: 450px; max-height: calc(100dvh - 40px); overflow-y: auto; padding: 25px; border: 1px solid #fff; border-radius: 30px; color: #29292d; background: #fcfcfd; box-shadow: 0 24px 90px #17171e30; font-family: var(--kpn-system-font); }
+  .fleet-export-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 17px; }
+  .fleet-export-heading-icon { display: flex; align-items: center; justify-content: center; width: 49px; height: 49px; border: 1px solid #e8e8ed; border-radius: 15px; background: #f3f3f6; }
+  .fleet-export-heading button { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; border: 1px solid #e6e6eb; border-radius: 50%; background: #fff; }
+  .fleet-export-dialog h2 { margin: 0; font-size: 25px; font-weight: 700; letter-spacing: -.035em; }
+  .fleet-export-intro { margin: 7px 0 22px; color: #77777e; font-size: 14px; line-height: 1.6; }
+  .fleet-export-month { display: flex; flex-direction: column; gap: 8px; color: #65656d; font-size: 13px; font-weight: 500; }
+  .fleet-export-month-fields { display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; }
+  .fleet-export-month select { width: 100%; min-height: 53px; padding: 12px 14px; border: 1px solid #dedee5; border-radius: 15px; background: #fff; color: #29292d; font-size: 17px; font-weight: 500; }
+  .fleet-export-includes { display: flex; flex-direction: column; gap: 11px; margin: 21px 0 15px; }
+  .fleet-export-includes p { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: #55555d; font-size: 12px; line-height: 1.6; }
+  .fleet-export-includes svg { flex-shrink: 0; color: #639175; margin-top: 1px; }
+  .fleet-export-note { margin: 0 0 20px; color: #909096; font-size: 11px; line-height: 1.8; }
+  .fleet-export-primary { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 52px; padding: 13px; border: 0; border-radius: 999px; background: #28282b; color: #fff; font-size: 14px; font-weight: 600; text-align: center; }
+  .fleet-export-primary:disabled { opacity: .55; cursor: wait; }
+  .fleet-export-progress, .fleet-export-ready { display: flex; align-items: center; gap: 12px; margin: 15px 0; padding: 15px; border-radius: 16px; background: #eef3f7; color: #4a647b; }
+  .fleet-export-progress strong, .fleet-export-ready strong { font-size: 13px; font-weight: 600; }
+  .fleet-export-progress p, .fleet-export-ready p { margin-top: 5px; font-size: 11px; line-height: 1.5; }
+  .fleet-export-ready { background: #edf6ef; color: #3c7653; }
+  .fleet-export-error { margin: 15px 0; padding: 13px; border-radius: 14px; background: #fff0eb; color: #ab5235; font-size: 12px; line-height: 1.7; }
+  .fleet-export-cancel { display: block; min-height: 42px; margin: 9px auto 0; padding: 9px 15px; color: #797981; font-size: 12px; }
+  .fleet-export-footer { margin: 17px 0 0; color: #a2a2a8; font-size: 10px; line-height: 1.7; text-align: center; }
+  .fleet-export-dialog :is(button,a,input):focus-visible { outline: 2px solid #5289b7; outline-offset: 3px; }
+  .fleet-export-spinner { flex-shrink: 0; animation: fleet-export-spin .9s linear infinite; }
+  @keyframes fleet-export-spin { to { transform: rotate(360deg); } }
+  @media (max-width: 359px) { .kpn-home-reference .kpn-home-brand-mark { width: 36px; height: 36px; flex-basis: 36px; } .kpn-home-reference > header p.kpn-reference-brand-name { font-size: 14px; } .kpn-reference-header-actions { gap: 6px; } .fleet-export-trigger, .kpn-home-reference .kpn-reference-contact { width: 37px; height: 37px; flex-basis: 37px; } .fleet-export-dialog { padding: 20px; } }
+  @media (prefers-reduced-motion: reduce) { .fleet-export-spinner { animation: none; } }
+}

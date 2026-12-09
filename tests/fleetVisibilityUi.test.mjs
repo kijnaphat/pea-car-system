@@ -15,10 +15,10 @@ test('3D slot meshes and projected labels share the displayed-only slot selector
   assert.ok(admin.includes("if (table === 'cars') markFleetChanged()"))
 })
 
-test('dark bottom navigation retains three labelled destinations, QR hiding and modal hiding',()=>{
+test('glass bottom navigation retains three labelled destinations, QR hiding and modal hiding',()=>{
   const css=read('app/components/fleet-bottom-nav.css'),globals=read('app/globals.css')
-  assert.match(css,/background: rgba\(35, 35, 37, \.97\)/)
-  assert.match(css,/-webkit-backdrop-filter: blur\(22px\) saturate\(130%\)/)
+  assert.match(css,/background: rgba\(255, 255, 255, \.64\)/)
+  assert.match(css,/-webkit-backdrop-filter: blur\(28px\) saturate\(160%\)/)
   assert.ok(css.indexOf('-webkit-backdrop-filter:')<css.indexOf('\n    backdrop-filter:'),'standard property follows the Safari prefix')
   assert.match(css,/prefers-reduced-transparency: reduce/)
   assert.match(css,/\.global-nav-spacer\.fleet-nav-spacer\s*\{[^}]*env\(safe-area-inset-bottom\)/)

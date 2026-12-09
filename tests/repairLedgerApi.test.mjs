@@ -266,7 +266,7 @@ test('login return destinations are same-origin allowlisted and retain only vali
 })
 
 test('both report layouts open the canonical ledger instead of offering a second repair-entry form', () => {
-  const source = readFileSync(new URL('../app/report/page.js', import.meta.url), 'utf8')
+  const source = readFileSync(new URL('../app/report/components/ReportWorkspace.js', import.meta.url), 'utf8')
   assert.equal((source.match(/<RepairLedgerActions onOpen=\{openRepairLedger\}/g) || []).length, 2)
   assert.match(source, /loadRepairLedgerYp6\(\{ carId, month: selectedMonth \}\)/)
   assert.match(source, /appendLedgerRepairRows\(/)

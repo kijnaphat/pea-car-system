@@ -15,6 +15,7 @@ import ReportTypeSelector from '@/app/components/ReportTypeSelector'
 import InTripChargeForm from '@/app/components/InTripChargeForm'
 import FleetVehicleDetail from '@/app/components/FleetVehicleDetail'
 import FleetFeatureCarousel from '@/app/components/FleetFeatureCarousel'
+import MonthlyReportArchiveModal from '@/app/components/MonthlyReportArchiveModal'
 
 const TAB_ANNOUNCEMENT_KEY = 'kpn-smart-car-welcome-v1'
 
@@ -218,6 +219,7 @@ function CarSelector({ adminReportCarId }) {
   const [showWelcomeAnnouncement, setShowWelcomeAnnouncement] = useState(false)
   const [selectedNews, setSelectedNews] = useState(null)
   const [newsExpanded, setNewsExpanded] = useState(true)
+  const [showReportArchive, setShowReportArchive] = useState(false)
   
   // State สำหรับ Modal โทรออก
   const [callModal, setCallModal] = useState({ isOpen: false, driverName: '', phone: '', loading: false, error: '' })
@@ -568,9 +570,12 @@ function CarSelector({ adminReportCarId }) {
             <span className="kpn-home-brand-mark"><img src="/pea_logo.png" alt="การไฟฟ้าส่วนภูมิภาค PEA" width="44" height="44" /></span>
             <div><p className="kpn-reference-brand-name">KPN SMART CAR</p><p className="kpn-reference-branch">กำแพงแสน</p></div>
           </div>
+          <div className="kpn-reference-header-actions">
+          <button type="button" className="fleet-export-trigger" onClick={() => setShowReportArchive(true)} aria-label="ดาวน์โหลดรายงานรถทุกคันเป็น ZIP" title="ดาวน์โหลดรายงานทุกคัน"><Icon icon="ph:file-zip" width="23" height="23" /></button>
           <a href="https://lin.ee/7xXA4J2" target="_blank" rel="noopener noreferrer" className="kpn-home-contact kpn-reference-contact" aria-label="ติดต่อผู้ดูแลผ่าน LINE">
             <Icon icon="ph:chat-circle-dots" width="23" height="23" />
           </a>
+          </div>
         </div>
       </header>
 
@@ -800,6 +805,8 @@ function CarSelector({ adminReportCarId }) {
         getTripDistance={getTripDistance}
         LiveTripDuration={LiveTripDuration}
       />}
+
+      {showReportArchive && <MonthlyReportArchiveModal onClose={() => setShowReportArchive(false)} />}
 
       <MaintenanceActionModal
         isOpen={maintenanceModal.isOpen}

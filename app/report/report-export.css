@@ -1,0 +1,8 @@
+/* Export-only presentation reuses the exact report markup and mirrors its print geometry. */
+@media screen {
+  .report-workspace.report-export-mode { display: block !important; width: 1123px !important; min-height: 0; margin: 0 !important; padding: 0 !important; background: white !important; }
+  .report-export-mode .ctrl-panel, .report-export-mode .report-workspace-header, .report-export-mode .report-data-warning { display: none !important; }
+  .report-export-mode .print-container { display: block !important; width: 1123px !important; padding: 0 !important; margin: 0 !important; }
+  .report-export-mode .page-wrapper { width: 1123px !important; height: 794px !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; zoom: 1 !important; }
+  .report-export-mode .page-inner { position: relative !important; width: 1123px !important; height: 794px !important; transform: none !important; padding: 30.24px 45.36px 37.8px !important; display: flex !important; flex-direction: column !important; justify-content: space-between !important; }
+}
