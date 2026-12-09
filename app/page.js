@@ -1,5 +1,5 @@
 ﻿'use client'
-import { useState, useEffect, useRef, useCallback, useDeferredValue, useMemo, Suspense } from 'react'
+import { useState, useEffect, useRef, useCallback, useDeferredValue, useMemo, useSyncExternalStore, Suspense } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { Icon } from '@iconify/react'
@@ -16,8 +16,20 @@ import InTripChargeForm from '@/app/components/InTripChargeForm'
 import FleetVehicleDetail from '@/app/components/FleetVehicleDetail'
 import FleetFeatureCarousel from '@/app/components/FleetFeatureCarousel'
 import MonthlyReportArchiveModal from '@/app/components/MonthlyReportArchiveModal'
+import FleetDesktopBoard from '@/app/components/FleetDesktopBoard'
+import './home-desktop.css'
 
 const TAB_ANNOUNCEMENT_KEY = 'kpn-smart-car-welcome-v1'
+const DESKTOP_FLEET_QUERY = '(min-width: 768px)'
+
+// Only mount one view: changing screen size must not duplicate images or clocks.
+const subscribeFleetViewport = onChange => {
+  const viewport = window.matchMedia(DESKTOP_FLEET_QUERY)
+  viewport.addEventListener('change', onChange)
+  return () => viewport.removeEventListener('change', onChange)
+}
+const getFleetViewport = () => window.matchMedia(DESKTOP_FLEET_QUERY).matches
+const getServerFleetViewport = () => false
 
 const normalizeCarSearch = value => String(value ?? '')
   .normalize('NFKC')
@@ -209,6 +221,7 @@ function MainApp() {
 // ==========================================
 function CarSelector({ adminReportCarId }) {
   const router = useRouter()
+  const isDesktopLayout = useSyncExternalStore(subscribeFleetViewport, getFleetViewport, getServerFleetViewport)
   const [cars, setCars] = useState([])
   const latestFleetSnapshotAtRef = useRef(0)
   const [carSearch, setCarSearch] = useState('')
@@ -600,7 +613,7 @@ function CarSelector({ adminReportCarId }) {
             {carSearch && <button type="button" onClick={() => setCarSearch('')} aria-label="ล้างคำค้นหา"><Icon icon="ph:x" width="18" height="18" /></button>}
           </div>
 
-          <FleetFeatureCarousel slides={featureSlides} />
+          {!isDesktopLayout && <FleetFeatureCarousel slides={featureSlides} />}
 
           <div className="kpn-reference-filter-bar" role="group" aria-label="กรองรายการรถตามสถานะ">
             {[
@@ -639,9 +652,15 @@ function CarSelector({ adminReportCarId }) {
             ? <div className="kpn-reference-empty"><Icon icon="ph:car-profile" width="44" height="44" /><h3>ยังไม่มีรถในระบบ</h3><p>รายการรถจะแสดงที่นี่เมื่อมีการเพิ่มรถ</p></div>
             : displayedCars.length === 0
               ? <div className="kpn-reference-empty"><Icon icon="ph:magnifying-glass" width="40" height="40" /><h3>ไม่พบรถที่ตรงกัน</h3><p>ลองค้นหาทะเบียน รุ่น หรือแผนก หรือเปลี่ยนสถานะ</p><button type="button" onClick={clearFleetFilters}>แสดงรถทั้งหมด</button></div>
-              : <div className="kpn-car-grid">{displayedCars.map(renderCarRow)}</div>}
+              : isDesktopLayout
+                ? <FleetDesktopBoard cars={displayedCars} onOpen={car => setCarDetailModal({ car, logData: car.status === 'busy' ? car.activeLog : car.lastLog })}
+                    formatTripDateTime={formatTripDateTime} formatTripDuration={formatTripDuration}
+                    getTripDistance={getTripDistance} LiveTripDuration={LiveTripDuration} />
+                : <div className="kpn-car-grid">{displayedCars.map(renderCarRow)}</div>}
           <p className="kpn-reference-inventory-note">สแกน QR ประจำรถเมื่อต้องการนำรถออกหรือคืนรถ</p>
         </section>
+
+        {isDesktopLayout && <FleetFeatureCarousel slides={featureSlides} />}
 
         <section className="kpn-reference-announcements" aria-labelledby="fleet-news-title">
           <div className="kpn-reference-section-heading">

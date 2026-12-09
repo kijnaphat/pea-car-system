@@ -1,0 +1,118 @@
+/* Larger-screen workspace only. The phone home and QR workflows are unchanged. */
+@media screen and (min-width: 768px) {
+  body .kpn-screen.kpn-home.kpn-home-reference { background: #f4f5f6 !important; }
+  .kpn-screen.kpn-home-reference > header > .kpn-reference-header-inner {
+    width: 100%; max-width: 1840px; padding: 20px 28px;
+  }
+  .kpn-screen.kpn-home-reference > .kpn-reference-header {
+    border-color: #e7e8ea; background: #fafafbd9 !important;
+  }
+  .kpn-screen.kpn-home-reference > header p.kpn-reference-brand-name { font-size: 18px; letter-spacing: -.035em; }
+  .kpn-screen.kpn-home-reference > header p.kpn-reference-branch { font-size: 14px; }
+  .kpn-screen.kpn-home-reference > .kpn-reference-main {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .8fr);
+    align-content: start; align-items: start; gap: 24px;
+    width: 100%; max-width: 1840px; padding: 30px 28px 20px;
+  }
+  .kpn-screen.kpn-home-reference .kpn-reference-overview { display: contents; }
+  .kpn-screen.kpn-home-reference .kpn-reference-intro {
+    grid-column: 1; grid-row: 1; align-items: center; margin: 0;
+  }
+  .kpn-screen.kpn-home-reference .kpn-reference-intro h1 { font-size: 30px; letter-spacing: -.04em; line-height: 1.35; }
+  .kpn-screen.kpn-home-reference .kpn-reference-intro p { margin-top: 6px; font-size: 15px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-live { padding: 0; font-size: 13px; color: #70757c; }
+  .kpn-screen.kpn-home-reference .kpn-home-search.kpn-reference-search {
+    grid-column: 2; grid-row: 1; align-self: center;
+    min-height: 50px; border-radius: 14px; border-color: #e2e4e7;
+    box-shadow: 0 2px 4px #20273202 !important;
+  }
+  .kpn-screen.kpn-home-reference .kpn-reference-search input::placeholder { font-size: 15px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-filter-bar {
+    grid-column: 1; grid-row: 2; align-self: center; width: 100%; max-width: 620px;
+    margin: 0; min-height: 52px; border: 1px solid #e4e6e8; border-radius: 14px;
+    background: #fff; box-shadow: none;
+  }
+  .kpn-screen.kpn-home-reference .kpn-reference-filter { min-height: 50px; font-size: 14px; gap: 6px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-filter-count { font-size: 14px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-signature-notice {
+    grid-column: 2; grid-row: 2; min-height: 52px; margin: 0; padding: 12px 16px;
+    border: 1px solid #e4e6e8; border-radius: 14px; background: #ffffffa6; box-shadow: none;
+  }
+  .kpn-screen.kpn-home-reference .kpn-reference-signature-notice > span { font-size: 14px; }
+  .kpn-screen.kpn-home-reference .kpn-home-inventory.kpn-reference-inventory {
+    grid-column: 1 / -1; grid-row: 3; min-width: 0; padding: 3px 0 0; scroll-margin-top: 110px;
+  }
+  .kpn-screen.kpn-home-reference .kpn-reference-section-heading { margin-bottom: 18px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-section-heading h2 { font-size: 18px; letter-spacing: -.025em; }
+  .kpn-screen.kpn-home-reference .kpn-reference-section-heading > span,
+  .kpn-screen.kpn-home-reference .kpn-reference-section-heading > button { font-size: 14px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-results { margin: 0 0 18px; font-size: 14px; }
+  .kpn-screen.kpn-home-reference .kpn-home-inventory > p.kpn-reference-inventory-note { margin: 22px 0 0; font-size: 13px; color: #787e86; }
+  .kpn-screen.kpn-home-reference .kpn-reference-empty h3 { font-size: 18px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-empty p,
+  .kpn-screen.kpn-home-reference .kpn-reference-empty button { font-size: 14px; }
+
+  .kpn-screen.kpn-home-reference .fleet-feature-carousel { grid-column: 1 / -1; grid-row: 4; min-width: 0; margin: 6px 0 0; }
+  .kpn-screen.kpn-home-reference .fleet-feature-track { gap: 16px; border-radius: 20px; }
+  .kpn-screen.kpn-home-reference .fleet-feature-slide { flex-basis: calc(50% - 8px); min-height: 208px; padding: 23px; border-radius: 20px; }
+  .kpn-screen.kpn-home-reference .fleet-feature-slide:last-child { margin-inline-end: calc(50% + 8px); }
+  .kpn-screen.kpn-home-reference .fleet-feature-copy { min-height: 160px; width: 73%; }
+  .kpn-screen.kpn-home-reference .fleet-feature-copy h2 { font-size: 24px; }
+  .kpn-screen.kpn-home-reference .fleet-feature-kicker { font-size: 13px; }
+  .kpn-screen.kpn-home-reference .fleet-feature-description { font-size: 14px; }
+  .kpn-screen.kpn-home-reference .fleet-feature-action { min-height: 38px; font-size: 14px; }
+  .kpn-screen.kpn-home-reference .fleet-feature-art { right: -13px; transform: rotate(9deg) scale(.9); }
+  .kpn-screen.kpn-home-reference .fleet-feature-art-label { display: none; }
+
+  .kpn-screen.kpn-home-reference .kpn-reference-announcements { grid-column: 1 / -1; grid-row: 5; padding: 0; }
+  .kpn-screen.kpn-home-reference .kpn-reference-news-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid #e7e8ea; border-radius: 18px; box-shadow: none; }
+  .kpn-screen.kpn-home-reference .kpn-reference-news-item { min-height: 96px; padding: 18px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-news-item + .kpn-reference-news-item { border-top: 0; }
+  .kpn-screen.kpn-home-reference .kpn-reference-news-item:nth-child(even) { border-left: 1px solid #eff0f1; }
+  .kpn-screen.kpn-home-reference .kpn-reference-news-item:nth-child(n+3) { border-top: 1px solid #eff0f1; }
+  .kpn-screen.kpn-home-reference .kpn-reference-news-item strong { font-size: 15px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-news-item > span:nth-child(2) > span { font-size: 14px; line-height: 1.6; }
+  .kpn-screen.kpn-home-reference > main > footer.kpn-reference-footer {
+    grid-column: 1 / -1; grid-row: 6; flex-direction: row; justify-content: space-between;
+    padding: 2px 0 0; font-size: 12px;
+  }
+  .kpn-screen.kpn-home-reference .kpn-reference-footer .kpn-home-credit { font-size: 12px; }
+  .kpn-screen.kpn-home-reference button:focus-visible,
+  .kpn-screen.kpn-home-reference a:focus-visible { outline: 2px solid #246ac6; outline-offset: 4px; }
+}
+
+@media screen and (min-width: 1100px) {
+  body .kpn-screen.kpn-home.kpn-home-reference { padding: 0 0 30px 120px; }
+  .kpn-screen.kpn-home-reference > header > .kpn-reference-header-inner { padding-inline: 32px; }
+  .kpn-screen.kpn-home-reference > .kpn-reference-main { padding: 32px 32px 20px; gap: 26px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-intro h1 { font-size: 34px; }
+  .kpn-screen.kpn-home-reference .kpn-reference-live { margin-right: 26px; }
+  body:has(.kpn-home-reference) .fleet-nav-shell {
+    position: fixed; inset: 18px auto 18px 18px; width: 94px; max-width: none;
+    height: auto; padding: 0; transform: none; z-index: 45;
+  }
+  body:has(.kpn-home-reference) .fleet-nav-bar {
+    display: flex; flex-direction: column; justify-content: flex-start; gap: 10px;
+    height: 100%; padding: 20px 7px; border: 1px solid #fff; border-radius: 23px;
+    background: #ffffffb3; box-shadow: 0 3px 12px #18212f04;
+  }
+  body:has(.kpn-home-reference) .fleet-nav-item {
+    width: 78px; min-width: 0; height: 78px; min-height: 78px; flex: 0 0 auto; gap: 9px;
+    padding: 12px 3px; border-radius: 17px; font-size: 14px;
+  }
+  body:has(.kpn-home-reference) .fleet-nav-item[aria-current='page'] {
+    color: #fff; background: #25272a; border-color: #25272a; box-shadow: 0 3px 7px #10182212;
+  }
+  body:has(.kpn-home-reference) .fleet-nav-icon { width: auto; height: 25px; }
+  body:has(.kpn-home-reference) .global-nav-spacer.fleet-nav-spacer { display: none; }
+}
+
+@media screen and (min-width: 1400px) {
+  .kpn-screen.kpn-home-reference .fleet-feature-slide { flex-basis: calc(25% - 12px); padding: 21px; }
+  .kpn-screen.kpn-home-reference .fleet-feature-slide:last-child { margin-inline-end: 0; }
+  .kpn-screen.kpn-home-reference .fleet-feature-copy { width: 82%; min-height: 184px; }
+  .kpn-screen.kpn-home-reference .fleet-feature-copy h2 { font-size: 22px; }
+  .kpn-screen.kpn-home-reference .fleet-feature-description { width: 90%; }
+  .kpn-screen.kpn-home-reference .fleet-feature-art { right: -33px; opacity: .55; transform: rotate(9deg) scale(.76); }
+  .kpn-screen.kpn-home-reference .fleet-feature-controls { display: none; }
+}
