@@ -682,9 +682,19 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
 
   const [today, setToday] = useState(new Date())
 
-  const [fromText, setFromText] = useState('')
-  const [toText, setToText] = useState('')
-  const [dearText, setDearText] = useState('')
+  const [savedFromText, setFromText] = useState('')
+  const [savedToText, setToText] = useState('')
+  const [savedDearText, setDearText] = useState('')
+  const archiveDocumentHeader = batchExport ? archivePayload.documentHeader : null
+  const hasArchiveDocumentHeader = Boolean(archiveDocumentHeader && typeof archiveDocumentHeader === 'object' && !Array.isArray(archiveDocumentHeader))
+  // A batch snapshot overrides per-car saved text, including deliberately empty fields.
+  // Derive it directly so the first export-ready render already has the correct header.
+  const fromText = hasArchiveDocumentHeader ? String(archiveDocumentHeader.fromText ?? '') : savedFromText
+  const toText = hasArchiveDocumentHeader ? String(archiveDocumentHeader.toText ?? '') : savedToText
+  const dearText = hasArchiveDocumentHeader ? String(archiveDocumentHeader.dearText ?? '') : savedDearText
+  const archiveHeaderValueStyle = hasArchiveDocumentHeader
+    ? { whiteSpace: 'normal', overflowWrap: 'anywhere', wordBreak: 'break-word', lineHeight: 1.3, verticalAlign: 'bottom', fontSize: '12px' }
+    : undefined
 
   const [signatureData, setSignatureData] = useState(() => batchExport ? { ...archivePayload.signatures, key: `${carId}:${selectedMonth}:${reportType}` } : null)
   const signatureKey = `${carId}:${selectedMonth}:${reportType}`
@@ -742,6 +752,7 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
   }, [today, selectedMonth]);
 
   useEffect(() => {
+    if (hasArchiveDocumentHeader) return
     if (carId) {
       const savedFrom = localStorage.getItem(`doc_from_${carId}`)
       const savedTo = localStorage.getItem(`doc_to_${carId}`)
@@ -750,9 +761,10 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
       if (savedTo) setToText(savedTo)
       if (savedDear) setDearText(savedDear)
     }
-  }, [carId])
+  }, [carId, hasArchiveDocumentHeader])
 
   const handleSaveDoc = () => {
+    if (batchExport) return
     setDocSaving(true)
     localStorage.setItem(`doc_from_${carId}`, fromText)
     localStorage.setItem(`doc_to_${carId}`, toText)
@@ -896,8 +908,10 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
   const endMonthMileage = reportData.endMileage;
   const isEVCar = reportType === 'charge';
 
-  const maxLastPageRows = isEVCar ? 12 : 5;
-  const maxRegularRows = isEVCar ? 12 : 8;
+  // Shared batch headers may wrap: reserve room for totals and the original signatures.
+  // Individual report pagination remains unchanged.
+  const maxLastPageRows = isEVCar ? 12 : hasArchiveDocumentHeader ? 3 : 5;
+  const maxRegularRows = isEVCar ? 12 : hasArchiveDocumentHeader ? 7 : 8;
 
   const pages = [];
   let currentIndex = 0;
@@ -1142,7 +1156,7 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
       <div className="w-full flex flex-col items-center gap-4 xl:gap-6 print:block print:w-auto print-container px-2 xl:px-0">
           {pages.map((pageLogs, pageIndex) => {
             const isLastPage = pageIndex === pages.length - 1;
-            const targetRows = isLastPage ? (isEVCar ? 12 : 5) : (isEVCar ? 12 : 8);
+            const targetRows = isLastPage ? maxLastPageRows : maxRegularRows;
             const emptyRows = Array.from({ length: Math.max(0, targetRows - pageLogs.length) });
 
             return (
@@ -1163,14 +1177,23 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
                             <div>
                                 <div className="mb-1">
                                     <h1 className="text-lg font-normal text-center">รายงานการอัดประจุไฟฟ้าสำหรับรถยนต์ไฟฟ้า (EV)</h1>
-                                    <div className="h-4"></div> 
+                                    {hasArchiveDocumentHeader ? (
+                                        <div data-archive-document-header="true" className="my-2 grid grid-cols-3 gap-x-4 text-[12px] leading-[1.3]">
+                                            {[['จาก', fromText], ['ถึง', toText], ['เรียน', dearText]].map(([label, value]) => (
+                                                <div key={label} className="flex min-w-0 items-end gap-1">
+                                                    <span className="shrink-0">{label}</span>
+                                                    <span className="min-w-0 flex-1 border-b border-dotted border-black px-1 text-center" style={archiveHeaderValueStyle}>{value}</span>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : <div className="h-4"></div>}
                                     <div className="flex flex-wrap justify-center items-end text-[13px] font-normal leading-loose whitespace-nowrap px-1">
                                         <span>รายงานการอัดประจุไฟฟ้าสำหรับรถยนต์ไฟฟ้า (EV) ประจำเดือน</span>
                                         <div className="border-b border-dotted border-black px-2 min-w-[80px] text-center mx-1">{formatThaiMonth(reportDate)}</div>
                                         <span>พ.ศ.</span>
                                         <div className="border-b border-dotted border-black px-2 min-w-[50px] text-center mx-1">{formatThaiYear(reportDate)}</div>
                                         <span>หน่วยงาน</span>
-                                        <div className="border-b border-dotted border-black px-2 min-w-[100px] text-center mx-1">กฟส.กพส.</div>
+                                        <div className="border-b border-dotted border-black px-2 min-w-[100px] text-center mx-1">กฟส.ท่ามะกา</div>
                                         <span>หมายเลขทะเบียน</span>
                                         <div className="border-b border-dotted border-black px-2 min-w-[100px] text-center mx-1">{car?.plate_number}</div>
                                     </div>
@@ -1216,7 +1239,7 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
                                             return (
                                                 <tr key={i} className="h-[28px] text-center font-normal align-middle">
                                                     <td className="border border-black">{formatDate(log.start_time)}</td>
-                                                    <td className="border border-black text-center px-1 truncate max-w-[150px]">กฟส.กพส.</td>
+                                                    <td className="border border-black text-center px-1 truncate max-w-[150px]">กฟส.ท่ามะกา</td>
                                                     <td className="border border-black text-right px-1">{log.end_mileage.toLocaleString()}</td>
                                                     <td className="border border-black">{log.battery_before ?? '-'}</td>
                                                     <td className="border border-black">{log.battery_after ?? '-'}</td>
@@ -1314,8 +1337,8 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
                                     </div>
 
                                     <div className="flex items-end mb-1">
-                                        <div className="whitespace-nowrap">จาก<span className="inline-block border-b border-dotted border-black w-[250px] text-center px-2">{fromText}</span></div>
-                                        <div className="whitespace-nowrap mx-2">ถึง <span className="inline-block border-b border-dotted border-black w-[250px] text-center px-2">{toText}</span></div>
+                                        <div className="whitespace-nowrap">จาก<span className="inline-block border-b border-dotted border-black w-[250px] text-center px-2" style={archiveHeaderValueStyle}>{fromText}</span></div>
+                                        <div className="whitespace-nowrap mx-2">ถึง <span className="inline-block border-b border-dotted border-black w-[250px] text-center px-2" style={archiveHeaderValueStyle}>{toText}</span></div>
                                         <div className="whitespace-nowrap flex-grow text-right pr-2">วันที่<span className="inline-block border-b border-dotted border-black w-[40px] text-center px-1">{today.getDate()}</span>เดือน<span className="inline-block border-b border-dotted border-black w-[100px] text-center px-1">{formatThaiMonth(today)}</span>พ.ศ.<span className="inline-block border-b border-dotted border-black w-[60px] text-center px-1">{formatThaiYear(today)}</span></div>
                                     </div>
                                     
@@ -1324,7 +1347,7 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
                                     </div>
 
                                     <div className="flex items-end mb-1">
-                                        <div className="whitespace-nowrap w-full">เรียน<span className="ml-4"></span><span className="inline-block border-b border-dotted border-black w-[350px] text-center px-2">{dearText}</span></div>
+                                        <div className="whitespace-nowrap w-full">เรียน<span className="ml-4"></span><span className="inline-block border-b border-dotted border-black w-[350px] text-center px-2" style={archiveHeaderValueStyle}>{dearText}</span></div>
                                     </div>
 
                                     <div className="flex items-end mb-1">
