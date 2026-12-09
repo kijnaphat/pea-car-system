@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { archiveMonthName, archiveFilePart, buildMonthlyReportJobs, readArchiveRows, loadMonthlyReportBundle, reportJobPayload } from '../lib/monthlyReportArchive.js'
+import { ARCHIVE_DOCUMENT_HEADER_KEY, normalizeArchiveDocumentHeader, validateArchiveDocumentHeader, readArchiveDocumentHeader, archiveMonthName, archiveFilePart, buildMonthlyReportJobs, selectMonthlyArchiveCars, readArchiveRows, loadMonthlyReportBundle, reportJobPayload, createMonthlyReportArchive } from '../lib/monthlyReportArchive.js'
 
 test('archive matches Thai month-folder convention and rejects invalid months', () => {
   assert.equal(archiveMonthName('2026-07'), 'ก.ค. 69')
@@ -11,15 +11,50 @@ test('archive matches Thai month-folder convention and rejects invalid months', 
   assert.equal(archiveFilePart('...', 'car'), 'car')
 })
 
-const cars = [{ id: 1, plate_number: 'กข 1234', fuel_type: 'ดีเซล', is_visible: false }, { id: 2, plate_number: 'กข 5678', fuel_type: 'EV' }]
-test('all cars are included, even hidden and unsigned, with both EV reports and unique safe filenames', () => {
-  const jobs = buildMonthlyReportJobs(cars, '2026-07')
+const cars = [{ id: 1, plate_number: 'กข 1234', fuel_type: 'ดีเซล', is_visible: true }, { id: 2, plate_number: 'กข 5678', fuel_type: 'EV' }]
+test('jobs exclude hidden cars, preserve unsigned and both EV reports, and retain safe unique filenames', () => {
+  const jobs = buildMonthlyReportJobs([...cars, { id: 3, is_visible: false }], '2026-07')
   assert.equal(jobs.length, 3)
   assert.deepEqual(jobs.filter(job => job.carId === 2).map(job => job.type), ['usage', 'charge'])
   assert.ok(jobs.some(job => job.filename === 'ก.ค. 69/กข 1234.pdf'))
   assert.throws(() => buildMonthlyReportJobs([...cars, cars[0]], '2026-07'))
   const duplicates = buildMonthlyReportJobs([{...cars[0]}, {...cars[0], id: 3}], '2026-07')
   assert.equal(new Set(duplicates.map(job => job.filename)).size, 2)
+})
+
+test('eligibility requires a visible car with a drive takeout in the Bangkok month, including open trips', () => {
+  const vehicles = Array.from({ length: 11 }, (_, i) => ({ id: i + 1, is_visible: true, fuel_type: 'ดีเซล' }))
+  vehicles[1].is_visible = false
+  vehicles[4].fuel_type = 'EV'
+  vehicles[5].fuel_type = 'EV'
+  vehicles[6].is_visible = null
+  const trips = [
+    { car_id: 1, start_time: '2026-06-30T17:00:00Z', is_completed: false },
+    { car_id: 2, start_time: '2026-07-15T00:00:00+07:00' },
+    { car_id: 3, start_time: '2026-06-30T16:59:59Z', end_time: '2026-07-02T00:00:00+07:00' },
+    { car_id: 4, start_time: '2026-07-31T17:00:00Z' },
+    { car_id: 5, start_time: '2026-07-01T01:00:00+07:00', activity_type: null },
+    { car_id: 6, start_time: '2026-07-01T01:00:00+07:00', activity_type: 'usage' },
+    { car_id: 7, start_time: '2026-07-31T16:59:59Z', activity_type: null },
+    { car_id: 8, start_time: '2026-07-15T00:00:00+07:00', station_type: 'OTHER' },
+    { car_id: 9, start_time: 'invalid' },
+    { car_id: 10, start_time: '2026-07-02T00:00:00+07:00', activity_type: 'charge' },
+  ]
+  assert.deepEqual(selectMonthlyArchiveCars(vehicles, trips, '2026-07').map(car => car.id), [1, 6, 7])
+  assert.deepEqual(selectMonthlyArchiveCars(vehicles, [], '2026-07'), [])
+  assert.throws(() => selectMonthlyArchiveCars([...vehicles, vehicles[0]], trips, '2026-07'), /รถซ้ำ/)
+})
+
+test('shared headers are scoped to this browser, validated without truncation and preserve explicit blanks', () => {
+  assert.equal(ARCHIVE_DOCUMENT_HEADER_KEY, 'fleet_archive_document_header_v1')
+  assert.deepEqual(normalizeArchiveDocumentHeader(), {fromText:'',toText:'',dearText:''})
+  const header = {fromText:'  แผนกปฏิบัติการ  ',toText:'หัวหน้าแผนก',dearText:''}
+  const storage = {getItem:key => key === ARCHIVE_DOCUMENT_HEADER_KEY ? JSON.stringify(header) : null}
+  assert.deepEqual(readArchiveDocumentHeader(storage), {fromText:'แผนกปฏิบัติการ',toText:'หัวหน้าแผนก',dearText:''})
+  assert.deepEqual(readArchiveDocumentHeader({getItem(){throw Error('blocked')}}), normalizeArchiveDocumentHeader())
+  assert.deepEqual(readArchiveDocumentHeader({getItem:()=>'{bad json'}), normalizeArchiveDocumentHeader())
+  assert.throws(() => validateArchiveDocumentHeader({fromText:'ก'.repeat(81)}), /80/)
+  assert.equal(validateArchiveDocumentHeader({fromText:'ก'.repeat(80)}).fromText.length, 80)
 })
 
 function mockClient(tables, calls = []) {
@@ -30,8 +65,8 @@ function mockClient(tables, calls = []) {
       select(columns) { calls.push({table,columns}); return this }, order() { return this }, limit() { return this }, abortSignal() { return this },
       gt(column, value) { cursor = value; return this },
       eq(column, value) { filters.push(row => row[column] === value); return this },
-      gte(column, value) { filters.push(row => row[column] >= value); return this },
-      lt(column, value) { filters.push(row => row[column] < value); return this },
+      gte(column, value) { filters.push(row => column.endsWith('_time') ? Date.parse(row[column]) >= Date.parse(value) : row[column] >= value); return this },
+      lt(column, value) { filters.push(row => column.endsWith('_time') ? Date.parse(row[column]) < Date.parse(value) : row[column] < value); return this },
       in(column, values) { filters.push(row => values.includes(row[column])); return this },
       then(resolve, reject) { return Promise.resolve({data:(tables[table] || []).filter(row => (cursor === null || row.id > cursor) && filters.every(fn => fn(row))).slice(0,200),error:null}).then(resolve,reject) },
     }
@@ -48,17 +83,39 @@ test('keyset pagination fetches beyond the API row limit and honors cancellation
 
 test('bundle batches month-bounded reads and preserves unsigned and EV signature sources', async () => {
   const calls = []
-  const bundle = await loadMonthlyReportBundle(mockClient({cars,
-    trip_logs:[{id:1,car_id:1,is_completed:true,start_time:'2026-07-01T03:00:00Z'}, {id:2,car_id:1,is_completed:true,start_time:'2026-08-01T03:00:00Z'}],
+  const ledgerCalls = []
+  const bundle = await loadMonthlyReportBundle(mockClient({cars:[...cars,{id:3,is_visible:false},{id:4},{id:5}],
+    trip_logs:[{id:1,car_id:1,is_completed:true,start_time:'2026-06-30T17:00:00Z'},
+      {id:2,car_id:1,is_completed:true,start_time:'2026-07-31T17:00:00Z'},
+      {id:3,car_id:2,is_completed:true,activity_type:'usage',start_time:'2026-07-15T03:00:00Z'},
+      {id:4,car_id:2,is_completed:true,activity_type:'charge',start_time:'2026-07-16T03:00:00Z'},
+      {id:5,car_id:3,is_completed:true,start_time:'2026-07-01T03:00:00Z'},
+      {id:6,car_id:5,is_completed:false,start_time:'2026-07-01T03:00:00Z'}],
     report_signatures:[{id:1,car_id:2,report_month:'2026-07',driver_sig:'charge-sig'}],
     ev_usage_report_signatures:[{id:1,car_id:2,report_month:'2026-07',controller_sig:'usage-sig'}],
-  },calls), '2026-07', {loadLedger:async()=>({rows:[],linked_source_ids:[]})})
+  },calls), '2026-07', {loadLedger:async({carId})=>{ledgerCalls.push(carId);return {rows:[],linked_source_ids:[]}}})
+  assert.deepEqual(bundle.cars.map(car=>car.id),[1,2,5])
+  assert.deepEqual(ledgerCalls.sort(),[1,2,5])
   assert.equal(bundle.payloads.get(1).trips.length,1)
+  assert.equal(bundle.payloads.get(5).trips.length,0)
   assert.deepEqual(reportJobPayload(bundle,{carId:1,month:'2026-07',type:'usage'}).signatures,{})
   assert.equal(reportJobPayload(bundle,{carId:2,month:'2026-07',type:'charge'}).signatures.driver_sig,'charge-sig')
   assert.equal(reportJobPayload(bundle,{carId:2,month:'2026-07',type:'usage'}).signatures.controller_sig,'usage-sig')
+  const header = {fromText:'จากเดียวกัน',toText:'ถึงเดียวกัน',dearText:''}
+  for (const job of buildMonthlyReportJobs(bundle.cars,'2026-07')) assert.deepEqual(reportJobPayload(bundle,job,header).documentHeader,header)
+  assert.equal(bundle.payloads.get(1).documentHeader,undefined)
   assert.throws(()=>reportJobPayload(bundle,{carId:1,month:'2026-08',type:'usage'}),/เดือนไม่ตรง|เดื.*ไม่ตรง/)
   assert.equal(calls.filter(call=>call.table==='trip_logs').length,1)
+})
+
+test('an empty month or charge-only month refuses ZIP before ledger/signature work', async () => {
+  const calls = []
+  let ledgerCalls = 0
+  await assert.rejects(loadMonthlyReportBundle(mockClient({cars,trip_logs:[{id:1,car_id:2,activity_type:'charge',start_time:'2026-07-01T01:00:00+07:00'}]},calls),'2026-07',
+    {loadLedger:async()=>{ledgerCalls++;return {rows:[]}}}),/ไม่มีรถที่เปิดแสดงและมีการนำออก/)
+  assert.equal(ledgerCalls,0)
+  assert.equal(calls.some(call=>call.table==='report_signatures'),false)
+  await assert.rejects(createMonthlyReportArchive({cars:[]},'2026-07'),/ไม่มีรถที่เข้าเงื่อนไข/)
 })
 
 test('export retains frame protections and renders in the existing React context instead of an iframe', () => {
@@ -85,4 +142,13 @@ test('export reuses the report markup, skips iframe queries and never writes or 
   assert.doesNotMatch(source,/service_role|\.storage\.|\.insert\(|\.update\(|\.upload\(/)
   assert.match(modal,/รวมทั้งเซ็นแล้วและยังไม่เซ็น/)
   assert.match(modal,/URL\.revokeObjectURL/)
+  assert.match(modal,/กรอกครั้งเดียวใช้ทุกชุด/)
+  assert.match(modal,/documentHeader: headerSnapshot/)
+  assert.match(modal,/maxLength=\{80\}/)
+  assert.match(report,/if \(hasArchiveDocumentHeader\) return/)
+  assert.match(report,/if \(batchExport\) return\s+setDocSaving/)
+  assert.match(report,/data-archive-document-header="true"/)
+  assert.match(report,/maxLastPageRows = isEVCar \? 12 : hasArchiveDocumentHeader \? 3 : 5/)
+  assert.match(report,/maxRegularRows = isEVCar \? 12 : hasArchiveDocumentHeader \? 7 : 8/)
+  assert.match(report,/targetRows = isLastPage \? maxLastPageRows : maxRegularRows/)
 })

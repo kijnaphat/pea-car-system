@@ -13,6 +13,11 @@
   .fleet-export-month { display: flex; flex-direction: column; gap: 8px; color: #65656d; font-size: 13px; font-weight: 500; }
   .fleet-export-month-fields { display: grid; grid-template-columns: 1fr 1.15fr; gap: 12px; }
   .fleet-export-month select { width: 100%; min-height: 53px; padding: 12px 14px; border: 1px solid #dedee5; border-radius: 15px; background: #fff; color: #29292d; font-size: 17px; font-weight: 500; }
+  .fleet-export-document-header { display: flex; flex-direction: column; gap: 12px; min-width: 0; margin-top: 22px; padding: 17px; border: 1px solid #e5e5eb; border-radius: 18px; background: #f5f5f7; }
+  .fleet-export-document-header legend { padding: 0 6px; color: #45454c; font-size: 12px; font-weight: 600; }
+  .fleet-export-document-header label { display: flex; flex-direction: column; gap: 6px; color: #65656d; font-size: 13px; }
+  .fleet-export-document-header input { width: 100%; min-width: 0; min-height: 44px; padding: 10px 12px; border: 1px solid #dedee5; border-radius: 11px; background: #fff; color: #29292d; font-size: 16px; }
+  .fleet-export-document-header p { margin: 0; color: #818188; font-size: 11px; line-height: 1.7; }
   .fleet-export-includes { display: flex; flex-direction: column; gap: 11px; margin: 21px 0 15px; }
   .fleet-export-includes p { display: flex; gap: 8px; align-items: flex-start; margin: 0; color: #55555d; font-size: 12px; line-height: 1.6; }
   .fleet-export-includes svg { flex-shrink: 0; color: #639175; margin-top: 1px; }
