@@ -24,7 +24,11 @@ test('Thamaka branding is complete without publishing another office photo snaps
     'app/components/FleetFeatureCarousel.js', 'app/report/components/ReportWorkspace.js', 'lib/monthlyReportArchive.js', 'app/dashboard/components/FleetDigitalTwin.js']) {
     const source = read(path)
     assert.doesNotMatch(source, /KPN SMART CAR|KPN Smart Car|กำแพงแสน|KAMPHAENG SAEN/, path)
-    assert.match(source, /THAMAKA SMART CAR|ท่ามะกา/, path)
+    if (path === 'app/layout.tsx' || path === 'app/manifest.ts') {
+      assert.match(source, /(?:title|name): "FIZZ"/, path)
+    } else {
+      assert.match(source, /THAMAKA SMART CAR|ท่ามะกา/, path)
+    }
   }
   assert.deepEqual(CAR_IMAGE_SNAPSHOT, {})
   assert.equal(isCarImageStoragePaused('https://dqwemzjmzowyxyhbljoe.supabase.co'), false)
