@@ -63,5 +63,6 @@ test('favicon contains valid PNG images at all declared ICO sizes', () => {
     assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
     assert.equal(png.readUInt32BE(16), size)
     assert.equal(png.readUInt32BE(20), size)
+    assert.equal(png[25], 6, 'ICO PNG entries must be RGBA for Turbopack')
   }
 })
