@@ -8,27 +8,27 @@ import { Suspense } from "react"; // ✅ 1. เพิ่มบรรทัดน
 import GlobalBottomNav from "./components/GlobalBottomNav";
 
 export const metadata: Metadata = {
-  title: "KPN SMART CAR",
+  title: "FIZZ",
   description: "ระบบจัดการยานพาหนะ PEA",
-  applicationName: "KPN SMART CAR",
+  applicationName: "FIZZ",
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
       {
-        url: "/favicon.ico?v=6",
-        sizes: "64x64",
+        url: "/favicon.ico?v=8",
+        sizes: "16x16 32x32 48x48 64x64",
         type: "image/x-icon",
       },
       {
-        url: "/favicon-32x32.png?v=6",
+        url: "/favicon-32x32.png?v=8",
         sizes: "32x32",
         type: "image/png",
       },
     ],
-    shortcut: "/favicon.ico?v=6",
+    shortcut: "/favicon.ico?v=8",
     apple: [
       {
-        url: "/apple-touch-icon.png?v=7",
+        url: "/apple-touch-icon.png?v=8",
         sizes: "180x180",
         type: "image/png",
       },
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: "KPN SMART CAR",
+    title: "FIZZ",
     statusBarStyle: "default",
   },
   formatDetection: {
