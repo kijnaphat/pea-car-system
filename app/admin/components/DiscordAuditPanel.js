@@ -272,7 +272,7 @@ export default function DiscordAuditPanel() {
 
             <div className="relative mt-4">
               <Icon icon="ph:link-simple-bold" width="18" height="18" className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8b3c98]" />
-              <input type="password" autoComplete="off" value={webhookUrls[channel.channel_key] || ''} onChange={event => setWebhookUrls(values => ({ ...values, [channel.channel_key]: event.target.value }))} required placeholder={channel.configured ? 'ใส่ URL ใหม่เมื่อต้องการเปลี่ยน Webhook' : `Webhook URL ของ #${channel.channel_name}`} className="w-full rounded-[13px] border border-[#dfcfe4] bg-[#fcf9fd] py-3 pl-10 pr-3 text-[11px] text-[#35133f] outline-none placeholder:text-[#b4a4b8] focus:border-[#702082] focus:ring-3 focus:ring-[#702082]/10" />
+              <input type="password" autoComplete="off" aria-label={`Webhook URL ของ #${channel.channel_name}`} value={webhookUrls[channel.channel_key] || ''} onChange={event => setWebhookUrls(values => ({ ...values, [channel.channel_key]: event.target.value }))} required placeholder={channel.configured ? 'ใส่ URL ใหม่เมื่อต้องการเปลี่ยน Webhook' : `Webhook URL ของ #${channel.channel_name}`} className="w-full rounded-[13px] border border-[#dfcfe4] bg-[#fcf9fd] py-3 pl-10 pr-3 text-[11px] text-[#35133f] outline-none placeholder:text-[#b4a4b8] focus:border-[#702082] focus:ring-3 focus:ring-[#702082]/10" />
             </div>
 
             <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -285,7 +285,7 @@ export default function DiscordAuditPanel() {
             <div className="mt-3 flex items-center gap-3 border-t border-[#f0e8f2] pt-3 text-[8px] font-semibold text-[#99899d]"><span>รอส่ง {channel.pending_count || 0}</span><span>ผิดพลาด {channel.failed_count || 0}</span><span>ส่งสำเร็จแล้วลบอัตโนมัติ</span></div>
           </form>
         })}
-        {visibleChannels.length === 0 && <div className="rounded-[20px] border border-dashed border-[#dfcfe4] bg-white px-6 py-12 text-center text-[11px] text-[#8b7a8f] lg:col-span-2">ไม่พบ Channel ที่ค้นหา</div>}
+        {visibleChannels.length === 0 && <div className="rounded-[20px] border border-dashed border-[#dfcfe4] bg-white px-6 py-12 text-center text-[11px] text-[#8b7a8f] lg:col-span-2">{status.channels?.length ? 'ไม่พบ Channel ที่ค้นหา' : 'ยังไม่มีรายการห้อง Discord ในระบบ กรุณาเตรียมรายการห้องมาตรฐานก่อนตั้งค่า Webhook'}</div>}
       </section>
 
       <section className="overflow-hidden rounded-[22px] border border-[#eadfed] bg-white shadow-[0_10px_30px_rgba(75,21,96,.06)]">
