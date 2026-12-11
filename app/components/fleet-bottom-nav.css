@@ -81,6 +81,16 @@
     height: calc(104px + env(safe-area-inset-bottom));
     background: transparent;
   }
+
+  /* Blocking dialogs replace the dock; closing them restores normal navigation. */
+  body:has(
+    [role="dialog"][aria-modal="true"]:not([hidden], [aria-hidden="true"]),
+    [role="alertdialog"][aria-modal="true"]:not([hidden], [aria-hidden="true"]),
+    dialog[open]:modal,
+    .admin-confirm-overlay
+  ) :is(.fleet-nav-shell, .global-nav-spacer.fleet-nav-spacer) {
+    display: none !important;
+  }
 }
 
 @media screen and (max-width: 360px) {
