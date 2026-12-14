@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 108" fill="none">
+  <!-- Decorative die-cut postcard: a road winding towards the sun. -->
+  <g transform="rotate(-8 81 54)" stroke="#292b24" stroke-linejoin="round" stroke-linecap="round">
+    <path d="m33 21 6 2 5-5 6 3 6-4 6 3 6-4 6 3 6-4 6 3 6-4 6 3 6-4 6 2 5-3 2 7-3 5 4 6-3 6 4 6-3 6 4 6-3 6 4 6-3 6 2 6-7 1-5-2-6 4-6-3-6 4-6-3-6 4-6-3-6 4-6-3-6 4-6-3-6 4-5-2-5 3-2-7 3-5-4-6 3-6-4-6 3-6-4-6 3-6-4-6 3-5Z" fill="#fffdf3" stroke-width="2"/>
+    <path d="m40 30 75-5 4 48-76 6Z" fill="#bce6eb" stroke-width="1.6"/>
+    <circle cx="95" cy="40" r="8" fill="#ffc87f" stroke-width="1.5"/>
+    <path d="m42 60 22-17 20 11 15-9 18 8 2 20-76 6Z" fill="#d1eb42" stroke-width="1.5"/>
+    <path d="M75 50c18 3 24 8 13 13-9 4-12 8-7 13l-16 1c-3-7 7-12 16-15 10-4 2-9-6-12Z" fill="#fffdf3" stroke-width="1.5"/>
+    <path d="m49 69 4-3m1 4 4-3m49-6 4-2" stroke-width="1.5"/>
+  </g>
+  <g stroke="#343a2b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="m17 39 2-7 3 6 6 2-6 3-2 6-2-6-6-2Z" fill="#d1eb42"/>
+    <path d="m137 62 2-6 3 6 5 1-5 3-2 6-2-6-5-1Z" fill="#bce6eb"/>
+    <path d="m132 28 5-7m1 11 7-2M21 78l-6 6" fill="none"/>
+  </g>
+</svg>
