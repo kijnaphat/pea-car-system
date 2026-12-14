@@ -18,6 +18,7 @@ export default function GlobalBottomNav() {
     { label:'หน้าหลัก', path:'/', icon:'ph:house-duotone', active:pathname === '/' },
     { label:'Dashboard', path:'/dashboard', icon:'ph:chart-pie-slice-duotone', active:pathname.startsWith('/dashboard') },
     { label:'Admin', path:'/admin', icon:'ph:user-gear-duotone', active:pathname.startsWith('/admin') },
+    { label:'ถาม AI', path:'/ask', icon:'ph:chat-circle-dots-duotone', active:pathname === '/ask' },
   ]
 
   if (isVehicleWorkflow) return null

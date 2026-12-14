@@ -27,10 +27,10 @@ test('blocking repair dialogs hide both bottom navigation and its spacer on scre
   }
 })
 
-test('ordinary routes keep the three destinations and vehicle-specific workflows still omit navigation', () => {
+test('ordinary routes keep the four destinations and vehicle-specific workflows still omit navigation', () => {
   const nav = read('app/components/GlobalBottomNav.js')
   assert.ok(nav.includes("const isVehicleWorkflow = Boolean(searchParams.get('car_id'))"))
   assert.ok(nav.includes('if (isVehicleWorkflow) return null'))
-  assert.deepEqual([...nav.matchAll(/path:'([^']+)'/g)].map(match => match[1]), ['/', '/dashboard', '/admin'])
+  assert.deepEqual([...nav.matchAll(/path:'([^']+)'/g)].map(match => match[1]), ['/', '/dashboard', '/admin', '/ask'])
   assert.doesNotMatch(nav, /pathname[^\n]*(?:return null|hidden)/)
 })

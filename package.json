@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/prepare-ask-runtime.cjs",
+    "prebuild": "node scripts/prepare-ask-runtime.cjs",
     "dev": "next dev --webpack",
     "build": "next build",
     "start": "next start",
@@ -10,6 +12,7 @@
   },
   "dependencies": {
     "@iconify/react": "^6.0.2",
+    "@mlc-ai/web-llm": "0.2.89",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.1",
     "@supabase/supabase-js": "^2.95.3",
