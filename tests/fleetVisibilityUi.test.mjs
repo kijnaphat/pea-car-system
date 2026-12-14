@@ -15,7 +15,7 @@ test('3D slot meshes and projected labels share the displayed-only slot selector
   assert.ok(admin.includes("if (table === 'cars') markFleetChanged()"))
 })
 
-test('glass bottom navigation retains three labelled destinations, QR hiding and modal hiding',()=>{
+test('glass bottom navigation retains four labelled destinations, QR hiding and modal hiding',()=>{
   const css=read('app/components/fleet-bottom-nav.css'),globals=read('app/globals.css')
   assert.match(css,/background: rgba\(255, 255, 255, \.64\)/)
   assert.match(css,/-webkit-backdrop-filter: blur\(28px\) saturate\(160%\)/)
@@ -27,8 +27,8 @@ test('glass bottom navigation retains three labelled destinations, QR hiding and
   assert.ok(nav.includes('if (isVehicleWorkflow) return null'))
   assert.ok(nav.includes("aria-current={item.active ? 'page' : undefined}"))
   assert.ok(nav.includes('<span className="leading-none">{item.label}</span>'))
-  assert.deepEqual([...nav.matchAll(/path:'([^']+)'/g)].map(match=>match[1]),['/','/dashboard','/admin'])
-  assert.deepEqual([...nav.matchAll(/label:'([^']+)'/g)].map(match=>match[1]),['หน้าหลัก','Dashboard','Admin'])
+  assert.deepEqual([...nav.matchAll(/path:'([^']+)'/g)].map(match=>match[1]),['/','/dashboard','/admin','/ask'])
+  assert.deepEqual([...nav.matchAll(/label:'([^']+)'/g)].map(match=>match[1]),['หน้าหลัก','Dashboard','Admin','ถาม AI'])
   assert.match(nav,/onClick=\{\(\) => router\.push\(item\.path\)\}/)
   assert.match(globals,/body:has\(\.car-detail-modal\) nav\[aria-label="เมนูหลัก"\]/)
   assert.match(globals,/body:has\(\.kpn-detail-overlay\) \.global-nav-spacer/)

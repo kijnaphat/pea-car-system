@@ -1,4 +1,4 @@
-/* Screen chrome only. The same three destinations and QR workflow rules apply. */
+/* Four main destinations; vehicle QR workflows keep their dedicated controls. */
 @media screen {
   .fleet-nav-shell {
     position: fixed;

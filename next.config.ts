@@ -47,6 +47,11 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // This policy belongs only to the opt-in module worker, not app pages.
+        source: "/fizz-ask-worker.js",
+        headers: [{ key: "Content-Security-Policy", value: "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' https://huggingface.co https://*.hf.co https://*.huggingface.co https://raw.githubusercontent.com; object-src 'none'" }],
+      },
+      {
         source: "/fleet-images/:path*",
         headers: [
           // Every filename contains its content hash. Never overwrite those URLs.
