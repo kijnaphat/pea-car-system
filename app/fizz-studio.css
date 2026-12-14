@@ -1,0 +1,219 @@
+/* The FIZZ assistant's paper, ink and sticker language, for the working app.
+   Only screen chrome is themed. Never paint the printed or batch-exported sheets. */
+@media screen {
+  .fizz-studio {
+    --studio-paper: #f2f3e7;
+    --studio-card: #fffefa;
+    --studio-ink: #252621;
+    --studio-muted: #555b4c;
+    --studio-line: #d7dac9;
+    --studio-lime: #d1eb42;
+    --studio-aqua: #bce6eb;
+    --studio-peach: #f8c9aa;
+    --studio-lilac: #ddd2ef;
+    --studio-lift: 0 3px 0 #444d3110;
+    --studio-stamp: url("/fizz-route-stamp.svg");
+  }
+
+  /* Page shells, deliberately excluding all document canvases and the assistant. */
+  body.fizz-studio .kpn-screen.kpn-home.kpn-home-reference,
+  .fizz-studio .kpn-screen:is(.kpn-action,.kpn-dashboard,.kpn-admin-ui,.kpn-admin-login),
+  .fizz-studio .fleet-twin[aria-label],
+  .fizz-studio .kpn-screen.kpn-admin-ui .admin-main,
+  .fizz-studio .repair-ledger-page,
+  .fizz-studio .report-car-selector,
+  .fizz-studio .report-workspace:not(.report-export-mode) {
+    background: var(--studio-paper) !important;
+  }
+
+  /* Home: a field-notebook title, paper slips for cars, and four coloured cards. */
+  .fizz-studio .kpn-screen.kpn-home-reference > .kpn-reference-header,
+  .fizz-studio .fleet-twin .twin-header,
+  .fizz-studio .kpn-action .kpn-action-topbar {
+    background: var(--studio-paper) !important;
+    border-bottom: 1px solid var(--studio-line);
+    box-shadow: none;
+  }
+  .fizz-studio .kpn-home-reference .kpn-home-brand-mark,
+  .fizz-studio .kpn-home-reference :is(.kpn-reference-contact,.fleet-export-trigger) {
+    border: 1px solid var(--studio-line);
+    background: var(--studio-card);
+    color: var(--studio-ink);
+  }
+  .fizz-studio .kpn-screen.kpn-home-reference .kpn-reference-intro h1,
+  .fizz-studio .dashboard-welcome-intro h2,
+  .fizz-studio .kpn-admin-login .admin-login-form-panel h2 {
+    color: var(--studio-ink);
+    font-weight: 650;
+    letter-spacing: -.035em;
+    line-height: 1.28;
+  }
+  .fizz-studio .kpn-screen.kpn-home-reference .kpn-reference-intro h1 { font-size: clamp(30px, 4vw, 44px); }
+  .fizz-studio .kpn-reference-intro h1::after,
+  .fizz-studio .kpn-admin-login .admin-login-form-panel h2::after {
+    content: ""; display: inline-block; width: .53em; height: .6em;
+    margin-inline-start: .2em; vertical-align: .38em; transform: rotate(12deg);
+    background: var(--studio-lime); clip-path: polygon(48% 0,62% 36%,99% 45%,64% 61%,53% 100%,38% 66%,1% 55%,37% 40%);
+  }
+  .fizz-studio .kpn-screen.kpn-home-reference .kpn-reference-live {
+    padding: 5px 9px; border: 1px solid var(--studio-line); border-radius: 999px;
+    background: var(--studio-card); color: var(--studio-muted);
+  }
+  .fizz-studio .kpn-screen.kpn-home-reference .kpn-home-search.kpn-reference-search,
+  .fizz-studio .fleet-twin .twin-search {
+    border: 1px solid var(--studio-line); border-radius: 999px;
+    background: var(--studio-card); box-shadow: none !important;
+  }
+  .fizz-studio .kpn-home-reference .kpn-reference-search:focus-within,
+  .fizz-studio .fleet-twin .twin-search:focus-within {
+    outline: 2px solid #456c72; outline-offset: 2px;
+  }
+  .fizz-studio .kpn-screen.kpn-home-reference .kpn-reference-filter-bar,
+  .fizz-studio .fleet-twin .twin-modes {
+    padding: 4px; border: 1px solid var(--studio-line); border-radius: 999px;
+    background: #e6e8d8; box-shadow: none;
+  }
+  .fizz-studio .kpn-screen.kpn-home-reference .kpn-reference-filter {
+    min-height: 44px; border-radius: 999px; color: var(--studio-muted);
+  }
+  .fizz-studio .kpn-reference-filter + .kpn-reference-filter::before,
+  .fizz-studio .kpn-reference-filter.is-active::after { content: none; }
+  .fizz-studio .kpn-home-reference .kpn-reference-filter.is-active,
+  .fizz-studio .fleet-twin .twin-modes button[aria-pressed="true"] {
+    background: var(--studio-ink); color: white;
+  }
+  .fizz-studio .kpn-home-reference .kpn-reference-filter.is-active .kpn-reference-filter-count { color: white; }
+  .fizz-studio .kpn-screen.kpn-home-reference .kpn-reference-signature-notice {
+    border: 1px solid #a8cacc; border-radius: 18px; background: #ddf0ee; box-shadow: none;
+  }
+  .fizz-studio .kpn-home-reference .fleet-feature-slide {
+    --feature-ink: var(--studio-ink); --feature-accent: #394330; --feature-tile: #fffdf2;
+    border: 1px solid #343b2729; border-radius: 24px;
+    background: var(--studio-lime); color: var(--feature-ink);
+  }
+  .fizz-studio .fleet-feature-slide.fleet-feature-qr { background: var(--studio-aqua); }
+  .fizz-studio .fleet-feature-slide.fleet-feature-ev { background: var(--studio-lilac); }
+  .fizz-studio .fleet-feature-slide.fleet-feature-reports { background: var(--studio-peach); }
+  .fizz-studio .fleet-feature-slide .fleet-feature-action {
+    background: var(--studio-ink); color: white; border-color: transparent;
+  }
+  .fizz-studio .fleet-feature-slide .fleet-feature-art-tile {
+    border: 1.5px solid var(--studio-ink); border-radius: 28% 22% 26% 20%;
+    box-shadow: 3px 3px 0 #25262130;
+  }
+  .fizz-studio .fleet-feature-slide .fleet-feature-art-label {
+    border: 1px solid var(--studio-ink); border-radius: 999px;
+  }
+  .fizz-studio .fleet-feature-slide .fleet-feature-art-check { color: white; }
+  .fizz-studio .kpn-screen.kpn-home-reference .kpn-car-row,
+  .fizz-studio .fleet-desktop-board .fleet-board-card,
+  .fizz-studio .kpn-home-reference .kpn-reference-news-list {
+    border: 1px solid var(--studio-line); background: var(--studio-card) !important;
+    box-shadow: var(--studio-lift) !important;
+  }
+  .fizz-studio .fleet-desktop-board .fleet-board-count {
+    color: var(--studio-ink); border-color: var(--studio-line); background: var(--studio-card); border-radius: 999px;
+  }
+  .fizz-studio .fleet-desktop-board .fleet-board-lane-header { border-top: 2px solid var(--lane-color); padding-top: 10px; }
+  .fizz-studio .kpn-home-reference .kpn-reference-news-icon { color: var(--studio-ink); background: var(--studio-aqua); }
+
+  /* Vehicle detail and QR screens: the photo and the status palette stay intact. */
+  .fizz-studio .car-detail-modal.fd-vehicle-detail,
+  .fizz-studio .fd-vehicle-detail :is(.fd-dialog,.fd-topbar),
+  .fizz-studio .kpn-action .kpn-action-sheet { background: var(--studio-paper) !important; }
+  .fizz-studio .fd-vehicle-detail .fd-sheet { background: var(--studio-ink); }
+  .fizz-studio .fd-vehicle-detail .fd-grip { background: var(--studio-lime); }
+  .fizz-studio .fd-vehicle-detail .fd-report-button { color: var(--studio-ink); border-color: var(--studio-lime); background: var(--studio-lime); }
+  .fizz-studio .kpn-action .kpn-primary-action:enabled,
+  .fizz-studio .kpn-admin-login .admin-login-submit:enabled {
+    border-radius: 999px !important; border-color: var(--studio-ink) !important;
+    background: var(--studio-ink) !important; color: white !important; box-shadow: none !important;
+  }
+  .fizz-studio .kpn-admin-login .admin-login-submit:enabled > svg { color: var(--studio-lime); }
+  .fizz-studio .kpn-action-sheet section[aria-label="เลือกกิจกรรมรถ EV"] button[aria-pressed="true"] {
+    border-color: #659092; background: var(--studio-aqua); color: var(--studio-ink);
+  }
+  .fizz-studio .kpn-task-modal > section > header {
+    background: var(--studio-paper) !important; border-bottom-color: var(--studio-line);
+  }
+
+  /* Digital twin and analytics: only the chrome, never the map or its legend. */
+  .fizz-studio .fleet-twin .twin-analytics,
+  .fizz-studio .kpn-dashboard .dashboard-category-arrow {
+    background: var(--studio-lime); color: var(--studio-ink); border-color: #baca68; box-shadow: none;
+  }
+  .fizz-studio .fleet-twin :is(.twin-map-panel,.twin-list),
+  .fizz-studio .kpn-dashboard :is(.dashboard-category,.dashboard-panel) { border-color: var(--studio-line) !important; }
+  .fizz-studio .fleet-twin .twin-list,
+  .fizz-studio .kpn-dashboard :is(.dashboard-category,.dashboard-panel,.dashboard-welcome-header,.kpn-dashboard-nav) {
+    background: var(--studio-card) !important; box-shadow: var(--studio-lift) !important;
+  }
+  .fizz-studio .kpn-dashboard .dashboard-welcome-intro {
+    background: var(--studio-aqua); border: 1px solid #a6cacc; box-shadow: none;
+  }
+  .fizz-studio .kpn-dashboard .dashboard-intro-icon,
+  .fizz-studio .kpn-dashboard .dashboard-category > div:first-of-type {
+    background: #ecf2c5 !important; color: var(--studio-ink) !important;
+  }
+
+  /* Staff workspaces and on-screen document controls. */
+  .fizz-studio .kpn-admin-ui .admin-mobile-intro {
+    padding: 20px; border-radius: 24px; background: var(--studio-aqua) !important;
+  }
+  .fizz-studio .kpn-screen.kpn-admin-ui :is(.kpn-admin-sidebar,.admin-page-header,.admin-mobile-header,.admin-record-form,.admin-menu-card),
+  .fizz-studio .kpn-screen.kpn-admin-login .admin-login-shell {
+    background: var(--studio-card) !important; border-color: var(--studio-line) !important;
+    box-shadow: var(--studio-lift) !important;
+  }
+  .fizz-studio .kpn-admin-ui .admin-sidebar-link.is-active {
+    background: var(--studio-lime) !important; color: var(--studio-ink) !important; border-color: #b5c866 !important;
+  }
+  .fizz-studio .kpn-admin-ui .admin-menu-icon,
+  .fizz-studio .repair-ledger-page .repair-ledger-book,
+  .fizz-studio .fleet-export-dialog .fleet-export-heading-icon {
+    color: var(--studio-ink) !important; background: var(--studio-aqua) !important;
+  }
+  .fizz-studio .kpn-admin-login .admin-login-information {
+    background: var(--studio-stamp) right 5% top 21% / min(48%, 165px) auto no-repeat, #e3ecb8 !important;
+    border-color: var(--studio-line) !important;
+  }
+  .fizz-studio .kpn-admin-login .admin-login-information > div:nth-child(2) > div {
+    background: var(--studio-ink) !important;
+  }
+  .fizz-studio .report-workspace:not(.report-export-mode) .report-workspace-header,
+  .fizz-studio .report-car-selector .report-selector-header,
+  .fizz-studio .repair-ledger-page .repair-ledger-topbar,
+  .fizz-studio .fleet-export-overlay .fleet-export-dialog {
+    background: var(--studio-card); border-color: var(--studio-line);
+  }
+  .fizz-studio .repair-ledger-page .repair-ledger-button-primary:not(:disabled),
+  .fizz-studio .fleet-export-dialog .fleet-export-primary:not(:disabled) {
+    background: var(--studio-ink); color: white; border-radius: 999px;
+  }
+
+  /* Keep the existing desktop rail, phone dock, modal hiding and safe-area geometry. */
+  .fizz-studio:not(:has(.fizz-ask)) .fleet-nav-shell .fleet-nav-bar {
+    background: #f4f5eae8; border-color: var(--studio-line); box-shadow: 0 6px 24px #30332116;
+  }
+  .fizz-studio:not(:has(.fizz-ask)) .fleet-nav-bar > .fleet-nav-item { color: #4c5145; }
+  .fizz-studio:not(:has(.fizz-ask)) .fleet-nav-bar > .fleet-nav-item[aria-current="page"] {
+    background: var(--studio-ink); color: white; border-color: var(--studio-ink); box-shadow: none;
+  }
+  .fizz-studio:not(:has(.fizz-ask)) .fleet-nav-item[aria-current="page"] .fleet-nav-icon { color: var(--studio-lime); }
+
+  @media (min-width: 360px) {
+    .fizz-studio .kpn-screen.kpn-home-reference .kpn-reference-intro {
+      background: var(--studio-stamp) right center / clamp(68px, 9vw, 108px) auto no-repeat;
+      padding-inline-end: clamp(68px, 9vw, 108px); min-height: 76px;
+    }
+  }
+  @media (hover: hover) {
+    .fizz-studio .fleet-desktop-board .fleet-board-card:hover,
+    .fizz-studio .kpn-home-reference .kpn-car-row:hover {
+      border-color: #8e967b; box-shadow: 0 4px 0 #444d311c !important;
+    }
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .fizz-studio:not(:has(.fizz-ask)) .fleet-nav-shell .fleet-nav-bar { background: var(--studio-paper) !important; }
+  }
+}
