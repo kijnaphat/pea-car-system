@@ -1,38 +1,51 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { randomBytes } from 'node:crypto'
 import JSZip from 'jszip'
+import { decode } from 'fast-png'
 import { ARCHIVE_MAX_BYTES, packArchiveFiles } from '../lib/archiveByteLimit.js'
+import { encodeReportInk } from '../lib/reportInkPage.js'
 
-const entry = (label, size) => ({ filename: 'ธ.ค. 69/' + label + '.pdf', bytes: new Uint8Array(size) })
+const entry = (label, bytes) => ({ filename: 'ธ.ค. 69/' + label + '.pdf', bytes })
 const options = { JSZip, basename: 'ธ.ค. 69' }
 
-test('ZIP stays in one file when it fits, including Thai paths and headers', async () => {
-  const docs = [entry('รถ 01', 220_000), entry('รถ 02', 220_000)]
-  const files = await packArchiveFiles(docs, options)
-  assert.equal(files.length, 1)
-  assert.equal(files[0].filename, 'ธ.ค. 69.zip')
-  assert.ok(files[0].blob.size <= 5_000_000)
-  const zip = await JSZip.loadAsync(await files[0].blob.arrayBuffer())
+test('packages every PDF, preserving Thai paths, into exactly one ZIP below the cap', async () => {
+  const docs = Array.from({ length: 26 }, (_, n) => entry('รถ ' + n, new Uint8Array(260_000).fill(n)))
+  const file = await packArchiveFiles(docs, options)
+  assert.equal(file.filename, 'ธ.ค. 69.zip')
+  assert.ok(file.blob.size < ARCHIVE_MAX_BYTES)
+  const zip = await JSZip.loadAsync(await file.blob.arrayBuffer(), { checkCRC32: true })
+  assert.equal(Object.values(zip.files).filter(item => !item.dir).length, docs.length)
   for (const doc of docs) assert.deepEqual(await zip.file(doc.filename).async('uint8array'), doc.bytes)
 })
 
-test('oversized bundles generate independent numbered ZIPs, each at most 5 MB, without dropping PDFs', async () => {
-  const entries = Array.from({ length: 7 }, (_, n) => entry('ทดสอบ-' + n, 1_600_000))
-  const parts = await packArchiveFiles(entries, options)
-  assert.equal(parts.length, 3)
-  const names = []
-  for (const [i, part] of parts.entries()) {
-    assert.ok(part.blob.size <= ARCHIVE_MAX_BYTES)
-    assert.match(part.filename, new RegExp('0' + (i + 1) + '-of-03\\.zip$'))
-    const zip = await JSZip.loadAsync(await part.blob.arrayBuffer())
-    names.push(...Object.values(zip.files).filter(file => !file.dir).map(file => file.name))
-  }
-  assert.deepEqual(names, entries.map(file => file.filename))
+test('archive never emits multiple ZIPs or a too-large ZIP, even just over the byte limit', async () => {
+  const files = [entry('อย่างที่ 1', randomBytes(2_500_000)), entry('อย่างที่ 2', randomBytes(2_500_000))]
+  assert.equal(await packArchiveFiles(files, options), null)
+  const small = [entry('ชื่อรถ', new Uint8Array([1, 2, 3]))]
+  const single = await packArchiveFiles(small, options)
+  assert.ok(await packArchiveFiles(small, { ...options, limit: single.blob.size }))
+  assert.equal(await packArchiveFiles(small, { ...options, limit: single.blob.size - 1 }), null)
 })
 
-test('checks final ZIP overhead at the exact cap and does not offer a single oversized report', async () => {
-  await assert.rejects(packArchiveFiles([entry('เกิน', ARCHIVE_MAX_BYTES)], options), /ใหญ่เกิน 5 MB/)
+test('duplicate filenames abort instead of losing cars, and cancelled jobs do not create a ZIP', async () => {
+  const one = entry('ซ้ำ', new Uint8Array([1]))
+  await assert.rejects(packArchiveFiles([one, one], options), /ชื่อไฟล์รายงานซ้ำ/)
   const controller = new AbortController()
   controller.abort()
-  await assert.rejects(packArchiveFiles([entry('ยกเลิก', 10)], { ...options, signal: controller.signal }), { name:'AbortError' })
+  await assert.rejects(packArchiveFiles([one], { ...options, signal: controller.signal }), { name:'AbortError' })
+})
+
+test('compact pages keep fine ink, white backgrounds, blue signatures, and correct odd-width rows', () => {
+  const pixels = new Uint8Array([
+    0,0,0,255, 255,255,255,255, 24,41,104,255,
+    0,0,0,0, 127,127,127,255, 0,0,0,255,
+  ])
+  const png = decode(encodeReportInk({ width: 3, height: 2, data: pixels }))
+  assert.equal(png.depth, 4)
+  assert.deepEqual([...png.data], [0x0b, 0xc0, 0xb5, 0])
+  assert.deepEqual(png.palette[12].slice(0, 3), [24,41,104])
+  const compact = decode(encodeReportInk({ width: 3, height: 2, data: pixels }, 2))
+  assert.equal(compact.depth, 2)
+  assert.deepEqual([...compact.data], [0x2c, 0x90])
 })
