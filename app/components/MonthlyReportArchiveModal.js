@@ -26,15 +26,15 @@ export default function MonthlyReportArchiveModal({ onClose }) {
   const [renderHost, setRenderHost] = useState(null)
   const renderHostRef = useRef(null)
   const controllerRef = useRef(null)
-  const blobUrlRef = useRef(null)
+  const blobUrlRef = useRef([])
+  const revokeDownloadUrls = () => { for (const url of blobUrlRef.current) URL.revokeObjectURL(url); blobUrlRef.current = [] }
   const mountedRef = useRef(true)
   const closeRef = useRef(null)
   const dialogRef = useRef(null)
   const busy = ['loading', 'rendering', 'zipping'].includes(progress.phase)
   const currentYear = Number(ledgerToday().slice(0, 4))
   const clearResult = () => {
-    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current)
-    blobUrlRef.current = null
+    revokeDownloadUrls()
     setResult(null)
     setError('')
   }
@@ -49,7 +49,7 @@ export default function MonthlyReportArchiveModal({ onClose }) {
     return () => {
       mountedRef.current = false
       controllerRef.current?.abort()
-      if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current)
+      revokeDownloadUrls()
       document.body.style.overflow = overflow
       renderHostRef.current?.remove()
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus()
@@ -70,8 +70,7 @@ export default function MonthlyReportArchiveModal({ onClose }) {
       renderHostRef.current = host
       setRenderHost(host)
     }
-    if (blobUrlRef.current) URL.revokeObjectURL(blobUrlRef.current)
-    blobUrlRef.current = null
+    revokeDownloadUrls()
     setResult(null)
     setError('')
     const controller = new AbortController()
@@ -88,8 +87,12 @@ export default function MonthlyReportArchiveModal({ onClose }) {
       })
       controller.signal.throwIfAborted()
       if (!mountedRef.current) return
-      blobUrlRef.current = URL.createObjectURL(archive.blob)
-      setResult({ ...archive, bytes: archive.blob.size, blob: undefined, url: blobUrlRef.current })
+      const parts = archive.parts.map(({ blob, filename }) => {
+        const url = URL.createObjectURL(blob)
+        blobUrlRef.current.push(url)
+        return { filename, bytes: blob.size, url }
+      })
+      setResult({ cars: archive.cars, reports: archive.reports, parts })
       setProgress({ phase: 'ready' })
     } catch (failure) {
       controller.abort()
@@ -113,7 +116,7 @@ export default function MonthlyReportArchiveModal({ onClose }) {
         }}>
         <header className="fleet-export-heading"><span className="fleet-export-heading-icon"><Icon icon="ph:files" width="27" /></span><button type="button" ref={closeRef} onClick={close} aria-label="ปิดหน้าดาวน์โหลดรายงาน"><Icon icon="ph:x" width="22" /></button></header>
         <h2 id="fleet-export-title">รวมรายงานประจำเดือน</h2>
-        <p className="fleet-export-intro">เลือกเดือน แล้วรวมเอกสารเป็น ZIP ครั้งเดียว</p>
+        <p className="fleet-export-intro">เลือกเดือนแล้วสร้าง ZIP ขนาดไม่เกิน 5 MB ต่อไฟล์ ถ้าเอกสารเยอะ ระบบจะแบ่งชุดให้โดยไม่ตัดหน้า</p>
         <form onSubmit={createArchive}>
           <div className="fleet-export-month-fields">
             <label className="fleet-export-month">เดือนรายงาน<select value={month.slice(5)} required disabled={busy} onChange={event => changeMonth(`${month.slice(0, 4)}-${event.target.value}`)}>
@@ -134,10 +137,10 @@ export default function MonthlyReportArchiveModal({ onClose }) {
           </fieldset>
           <div className="fleet-export-includes"><p><Icon icon="ph:check-circle" width="19" />เฉพาะรถที่เปิดแสดงและมีการนำออกในเดือนที่เลือก</p><p><Icon icon="ph:check-circle" width="19" />รวมทั้งเซ็นแล้วและยังไม่เซ็น — ไม่เพิ่มลายเซ็นแทน</p><p><Icon icon="ph:lightning" width="19" />รถ EV ที่เข้าเงื่อนไข รวมรายงานใช้งานและรายงานชาร์จ</p></div>
           <p className="fleet-export-note">นับวันนำรถออกตามเวลาไทย รวมคันที่ยังไม่คืน ไม่รวมรถที่มีเฉพาะการชาร์จหรือการซ่อม แยก PDF ตามทะเบียนในโฟลเดอร์ {isLedgerMonth(month) ? archiveMonthName(month) : 'เดือนที่เลือก'} เนื้อหารายงานใช้รายการที่บันทึกครบแล้วตามเดิม</p>
-          {busy && <div className="fleet-export-progress" role="status" aria-live="polite"><Icon icon="ph:spinner-gap" width="25" className="fleet-export-spinner" /><div><strong>{progress.phase === 'loading' ? 'กำลังรวบรวมข้อมูล' : progress.phase === 'zipping' ? 'กำลังรวมไฟล์ ZIP' : `จัดรายงาน ${progress.completed + 1} / ${progress.total}`}</strong><p>{progress.phase === 'rendering' ? `${progress.plate} · หน้า ${progress.page} / ${progress.pages}` : progress.total ? `${progress.completed} / ${progress.total} คัน` : 'โปรดเปิดหน้านี้ค้างไว้จนไฟล์พร้อม'}</p></div></div>}
+          {busy && <div className="fleet-export-progress" role="status" aria-live="polite"><Icon icon="ph:spinner-gap" width="25" className="fleet-export-spinner" /><div><strong>{progress.phase === 'loading' ? 'กำลังรวบรวมข้อมูล' : progress.phase === 'zipping' ? 'กำลังรวมไฟล์ ZIP' : `${progress.profile === 'compact' ? 'กำลังบีบเอกสาร' : 'จัดรายงาน'} ${progress.completed + 1} / ${progress.total}`}</strong><p>{progress.phase === 'rendering' ? `${progress.plate} · หน้า ${progress.page} / ${progress.pages}` : progress.total ? `${progress.completed} / ${progress.total} คัน` : 'โปรดเปิดหน้านี้ค้างไว้จนไฟล์พร้อม'}</p></div></div>}
           {error && <p className="fleet-export-error" role="alert">{error}</p>}
-          {result && <div className="fleet-export-ready" role="status"><Icon icon="ph:check-circle" width="25" /><div><strong>ไฟล์พร้อมดาวน์โหลด</strong><p>{result.cars} คัน · {result.reports} PDF · {(result.bytes / 1000000).toFixed(1)} MB</p></div></div>}
-          {result ? <a className="fleet-export-primary" href={result.url} download={result.filename}><Icon icon="ph:download-simple" width="21" />ดาวน์โหลด {result.filename}</a>
+          {result && <div className="fleet-export-ready" role="status"><Icon icon="ph:check-circle" width="25" /><div><strong>ไฟล์พร้อมดาวน์โหลด</strong><p>{result.cars} คัน · {result.reports} รายงาน · {result.parts.length} ZIP</p>{result.parts.length > 1 && <p>โปรดดาวน์โหลดให้ครบทุกชุด</p>}</div></div>}
+          {result ? <div className="space-y-2">{result.parts.map(part => <a key={part.filename} className="fleet-export-primary" href={part.url} download={part.filename}><Icon icon="ph:download-simple" width="21" />{part.filename} · {(part.bytes / 1000000).toFixed(2)} MB</a>)}</div>
             : <button className="fleet-export-primary" type="submit" disabled={busy}><Icon icon="ph:file-zip" width="21" />{busy ? 'กำลังเตรียมเอกสาร…' : 'สร้าง ZIP รายงาน'}</button>}
           {busy && <button type="button" className="fleet-export-cancel" onClick={() => controllerRef.current?.abort()}>ยกเลิกการสร้างไฟล์</button>}
         </form>

@@ -28,7 +28,7 @@ test('new uploads are small real WebP files, preserve filename stem and close bi
   const result = await optimizeCarImage(new File(['camera'], 'car.JPG', { type: 'image/jpeg' }))
   assert.equal(result.type, 'image/webp'); assert.equal(result.name, 'car.webp')
   assert.ok(result.size <= MAX_CAR_UPLOAD_BYTES)
-  assert.equal(mock.canvas.width, 1280); assert.equal(mock.canvas.height, 960)
+  assert.equal(mock.canvas.width, 1152); assert.equal(mock.canvas.height, 864)
   assert.equal(mock.counts().closed, 1)
 })
 
@@ -51,10 +51,10 @@ test('failed/oversized conversion refuses upload rather than silently returning 
   assert.equal(mock.counts().closed, 1)
 })
 
-test('both regular and legacy uploads optimize, use versioned keys and enforce an upload budget', () => {
+test('admin uploads optimize, use versioned keys and enforce an upload budget', () => {
   const source = readFileSync(new URL('../app/admin/page.js', import.meta.url), 'utf8')
   assert.match(source, /file.size > MAX_CAR_UPLOAD_BYTES/)
   assert.match(source, /optimizeCarImage\(file\)/)
-  assert.match(source, /optimizeCarImage\(new File/)
+  assert.match(source, /compact-v1-\$\{crypto.randomUUID\(\)\}/)
   assert.doesNotMatch(source, /upsert: true/)
 })

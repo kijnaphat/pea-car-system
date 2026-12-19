@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import sharp from 'sharp'
 import { CAR_IMAGE_SNAPSHOT, CAR_IMAGE_SNAPSHOT_PROJECT } from '../lib/carImageSnapshot.js'
-import { getBundledCarImageUrl, getCarImage, getStoredCarImageUrl, isCarImageStoragePaused } from '../lib/carImages.js'
+import { getBundledCarImageUrl, getCarImage, getStoredCarImageUrl, isCarImageStoragePaused, isCompactCarImagePath } from '../lib/carImages.js'
 import { IMAGE_CACHE_SECONDS, parseCarImageRequest } from '../lib/carImageDelivery.js'
 
 const variants = { thumb: 160, card: 640, hero: 1280 }
@@ -26,14 +26,14 @@ function withProject(project, callback) {
 function handlerFixture() {
   const calls = { bundled: 0, origin: 0, rendered: 0 }
   const handler = new Function('parseCarImageRequest', 'getBundledCarImageUrl', 'isCarImageStoragePaused', 'readSource',
-    'renderCarImage', 'IMAGE_CACHE_SECONDS',
+    'renderCarImage', 'IMAGE_CACHE_SECONDS', 'isCompactCarImagePath',
     `${routeSource.slice(routeSource.indexOf('export async function GET')).replace('export async function GET', 'async function GET')}; return GET;`)(
     parseCarImageRequest,
     (...args) => { calls.bundled++; return getBundledCarImageUrl(...args) },
     isCarImageStoragePaused,
     async () => { calls.origin++; return 'new-bounded-source' },
     async () => { calls.rendered++; return { bytes: Buffer.from('bounded-webp'), etag: '"fixture-etag"' } },
-    IMAGE_CACHE_SECONDS,
+    IMAGE_CACHE_SECONDS, isCompactCarImagePath,
   )
   return { handler, calls }
 }
@@ -197,4 +197,16 @@ test('actual API handler preserves bounded dynamic delivery for both current and
       assert.deepEqual(calls, { bundled: 1, origin: 1, rendered: 1 })
     })
   }
+})
+
+test('KPN can serve a newly uploaded compact photo without allowing legacy origin reads', async () => {
+  await withProject(CAR_IMAGE_SNAPSHOT_PROJECT, async () => {
+    const path = 'cars/17/compact-v1-7b84ce35-cb3c-49b1-8229-f69f94ec5e56.webp'
+    assert.equal(getStoredCarImageUrl(path, 'thumb'), '/api/car-image?path=' + path + '&variant=thumb')
+    const { handler, calls } = handlerFixture()
+    const response = await handler(request(path, 'thumb'))
+    assert.equal(response.status, 200)
+    assert.match(response.headers.get('cache-control'), /immutable/)
+    assert.equal(calls.origin, 1)
+  })
 })
