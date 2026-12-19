@@ -508,14 +508,15 @@ export default function AdminDashboard() {
                 key={menu.id}
                 type="button"
                 onClick={() => { setActiveMenu(menu.id); setShowMobileMenu(false) }}
+                data-menu-swatch={menu.id}
                 className={`admin-menu-card group relative flex min-h-[132px] flex-col overflow-hidden rounded-[10px] border border-[#dce1e2] bg-white p-4 text-left transition-colors ${menu.id === 'discord' ? 'col-span-2 min-h-[112px]' : ''}`}
               >
-                <span className="absolute right-3 top-3 text-[10px] font-black tracking-[.12em] text-[#c2c7d2]">{String(index + 1).padStart(2, '0')}</span>
+                <span className="menu-card-index absolute right-3 top-3 text-[10px] font-black tracking-[.12em] text-[#c2c7d2]">{String(index + 1).padStart(2, '0')}</span>
                 {menu.id === 'mileage' && dataManagementCount > 0 && <span className="absolute right-10 top-3 inline-flex min-w-6 items-center justify-center rounded-full bg-[#ff453a] px-1.5 py-1 text-[9px] font-bold leading-none text-white">{dataManagementCount > 99 ? '99+' : dataManagementCount}</span>}
                 <span className="admin-menu-icon mb-auto flex h-10 w-10 items-center justify-center rounded-[8px] bg-[#f1eaf3] text-[#5b246b]"><Icon icon={menu.icon} width="23" height="23" /></span>
                 <span className="mt-4 w-full">
-                  <span className="flex items-end justify-between gap-2"><span className="text-[16px] font-black tracking-[-.4px] text-[#101522]">{menu.title}</span><span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f2f4f8] text-[#101522]"><Icon icon="ph:arrow-up-right-bold" width="14" height="14" /></span></span>
-                  <span className="mt-1.5 block line-clamp-2 text-[10px] leading-snug text-[#737b8e]">{menu.desc}</span>
+                  <span className="flex items-end justify-between gap-2"><span className="menu-card-title text-[16px] font-black tracking-[-.4px] text-[#101522]">{menu.title}</span><span className="admin-menu-arrow flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#f2f4f8] text-[#101522]"><Icon icon="ph:arrow-up-right-bold" width="14" height="14" /></span></span>
+                  <span className="menu-card-description mt-1.5 block line-clamp-2 text-[10px] leading-snug text-[#737b8e]">{menu.desc}</span>
                 </span>
               </button>
             ))}
@@ -545,6 +546,7 @@ export default function AdminDashboard() {
             <button 
               key={menu.id} 
               onClick={() => setActiveMenu(menu.id)}
+              data-menu-swatch={menu.id}
               className={`admin-sidebar-link w-full flex items-center gap-3 px-3 py-3 rounded-[8px] transition-colors text-left group border ${
                 activeMenu === menu.id 
                   ? 'is-active bg-[#f1eaf3] text-[#5b246b] border-[#e5dce8]'

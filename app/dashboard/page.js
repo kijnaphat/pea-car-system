@@ -1,5 +1,6 @@
 ﻿'use client'
 import { isChargeTrip } from '@/lib/tripActivity'
+import { bangkokDay, bangkokHour, dashboardDateRange, dashboardDistance, dashboardNumber, fetchDashboardRows, isDashboardCompleted, isDashboardDrive, shiftDashboardDay } from '@/lib/dashboardAnalytics'
 import { useState, useEffect, useMemo } from 'react'
 import { supabase } from '@/lib/supabaseClient'
 import { useRouter } from 'next/navigation'
@@ -42,19 +43,14 @@ export default function UltimateDashboard() {
   const [showWelcome, setShowWelcome] = useState(true)
   const [loading, setLoading] = useState(true)
   const [timeFilter, setTimeFilter] = useState('month')
+  const [databaseLogCount, setDatabaseLogCount] = useState(null)
+  const [analyticsError, setAnalyticsError] = useState('')
+  const [retryDashboard, setRetryDashboard] = useState(0)
   const [carCategoryFilter, setCarCategoryFilter] = useState('all')
   
-  const [customStartDate, setCustomStartDate] = useState(() => {
-    const d = new Date(); d.setDate(d.getDate() - 7); return d.toISOString().split('T')[0];
-  })
-  const [customEndDate, setCustomEndDate] = useState(() => new Date().toISOString().split('T')[0])
-
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    const d = new Date();
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    return `${yyyy}-${mm}`;
-  })
+  const [customStartDate, setCustomStartDate] = useState(() => shiftDashboardDay(bangkokDay(), -7))
+  const [customEndDate, setCustomEndDate] = useState(() => bangkokDay())
+  const [selectedMonth, setSelectedMonth] = useState(() => bangkokDay().slice(0, 7))
 
   // ✅ เก็บ Range วันที่ปัจจุบันที่ใช้ Filter เพื่อให้วาดกราฟได้ตรงวัน
   const [currentDateRange, setCurrentDateRange] = useState({ start: null, end: null, isAllTime: true })
@@ -97,9 +93,7 @@ export default function UltimateDashboard() {
         if (carCategoryFilter === 'pea') return !isRental;
         return true; 
     }).map(item => {
-        const startM = Number(item.start_mileage) || 0;
-        const endM = Number(item.end_mileage) || 0;
-        const dist = endM > startM ? endM - startM : 0;
+        const dist = isDashboardCompleted(item) && isDashboardDrive(item) ? dashboardDistance(item) : 0;
 
         let job = 'งานทั่วไป';
         let loc = 'ไม่ระบุพื้นที่';
@@ -117,8 +111,8 @@ export default function UltimateDashboard() {
 
         return {
             plate: item.cars?.plate_number || '-',
-            dateRaw: new Date(item.start_time).toISOString().split('T')[0],
-            date: new Date(item.start_time).toLocaleDateString('th-TH', { day: '2-digit', month: 'short', year: 'numeric' }),
+            dateRaw: bangkokDay(item.start_time),
+            date: bangkokDay(item.start_time) ? new Date(item.start_time).toLocaleDateString('th-TH', { timeZone:'Asia/Bangkok', day:'2-digit', month:'short', year:'numeric' }) : '-',
             name: `${item.driver_name || '-'} ${item.driver_position ? `(${item.driver_position})` : ''}`,
             dept: item.cars?.departments?.name || 'Unassigned',
             job: job,
@@ -168,105 +162,54 @@ export default function UltimateDashboard() {
   }
 
   useEffect(() => {
-    const fetchFilteredData = async () => {
-      if (dashboardView === 'fleet') return
-      setLoading(true)
+    if (dashboardView === 'fleet' || showWelcome) return
+    let active = true
+    const controller = new AbortController()
+    const range = dashboardDateRange(timeFilter, { month: selectedMonth, from: customStartDate, to: customEndDate })
+    const inPeriod = (query, column) => (range.isAllTime ? query
+      : query.gte(column, range.start).lt(column, range.endExclusive)).abortSignal(controller.signal)
+    setLoading(true)
+    setAnalyticsError('')
+    async function loadData() {
       try {
-        const { data: cars } = await supabase.from('cars').select('*, departments(name)')
-        const { data: repairs } = await supabase
-          .from('car_maintenance_records')
-          .select('id, car_id, repair_amount, completed_at')
-          .eq('status', 'completed')
-          .eq('billing_status', 'billed')
-        
-        if (cars) {
-          const visibleCars = cars.filter(car => car.is_visible !== false)
-          setCarsList(visibleCars)
-        }
-        if (repairs) setRepairLogs(repairs.map(repair => ({ ...repair, cost: repair.repair_amount })))
-
-        const now = new Date()
-        let startDate = new Date(0)
-        let endDate = new Date()
-        let isAllTime = timeFilter === 'all'
-
-        if (timeFilter === 'week') {
-          const day = now.getDay()
-          const diff = now.getDate() - day + (day === 0 ? -6 : 1)
-          startDate = new Date(now.setDate(diff))
-          startDate.setHours(0,0,0,0)
-          endDate = new Date(startDate)
-          endDate.setDate(startDate.getDate() + 6)
-          endDate.setHours(23,59,59,999)
-        } else if (timeFilter === 'month') {
-          startDate = new Date(now.getFullYear(), now.getMonth(), 1)
-          startDate.setHours(0,0,0,0)
-          endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-          endDate.setHours(23,59,59,999)
-        } else if (timeFilter === 'select_month' && selectedMonth) {
-          const [year, month] = selectedMonth.split('-')
-          startDate = new Date(year, parseInt(month) - 1, 1)
-          startDate.setHours(0,0,0,0)
-          endDate = new Date(year, parseInt(month), 0)
-          endDate.setHours(23,59,59,999)
-        } else if (timeFilter === 'custom') {
-          startDate = new Date(customStartDate)
-          startDate.setHours(0,0,0,0)
-          endDate = new Date(customEndDate)
-          endDate.setHours(23,59,59,999)
-        }
-
-        // เซ็ต state วันที่ เพื่อใช้วาดกราฟให้ถูกต้อง
-        setCurrentDateRange({ start: new Date(startDate), end: new Date(endDate), isAllTime });
-
-        let allLogs = []
-        let hasMore = true
-        let from = 0
-        const step = 1000
-
-        while (hasMore) {
-          let query = supabase
-            .from('trip_logs')
-            .select('*, cars(*, departments(name))')
-            .order('start_time', { ascending: false })
-            .range(from, from + step - 1)
-
-          if (!isAllTime) {
-            query = query.gte('start_time', startDate.toISOString())
-                         .lte('start_time', endDate.toISOString())
-          }
-
-          const { data: logsChunk, error } = await query
-
-          if (error) break
-
-          if (logsChunk && logsChunk.length > 0) {
-            allLogs = [...allLogs, ...logsChunk]
-            if (logsChunk.length < step) hasMore = false
-            else from += step
-          } else {
-            hasMore = false
-          }
-        }
-        setRawLogs(allLogs)
+        if (!range) throw new Error('กรุณาเลือกช่วงวันที่ให้ถูกต้อง')
+        const cars = await fetchDashboardRows(() => supabase.from('cars')
+          .select('id,plate_number,car_type,model,fuel_type,status,budget,usage_type,ownership_type,is_visible,departments(name)')
+          .or('is_visible.is.null,is_visible.eq.true').abortSignal(controller.signal))
+        const carById = new Map(cars.map(car => [String(car.id), car]))
+        const carIds = cars.map(car => car.id)
+        const [logs, repairs, totals] = await Promise.all([
+          carIds.length ? fetchDashboardRows(() => inPeriod(supabase.from('trip_logs')
+            .select('id,car_id,driver_name,driver_position,start_time,end_time,start_mileage,end_mileage,location,fuel_liters,fuel_cost,is_completed,battery_before,battery_after,station_type,station_name,activity_type,parent_trip_log_id')
+            .in('car_id', carIds), 'start_time')) : [],
+          carIds.length ? fetchDashboardRows(() => inPeriod(supabase.from('car_maintenance_records')
+            .select('id,car_id,repair_amount').in('car_id', carIds)
+            .eq('status', 'completed').eq('billing_status', 'billed'), 'completed_at')) : [],
+          inPeriod(supabase.from('trip_logs').select('id', { count: 'exact', head: true }), 'start_time')
+        ])
+        if (totals.error) throw totals.error
+        if (totals.count == null) throw new Error('Missing dashboard total')
+        if (!active) return
+        setCarsList(cars)
+        setRepairLogs(repairs.map(repair => ({ ...repair, cost: repair.repair_amount })))
+        setRawLogs(logs.map(log => ({ ...log, cars: carById.get(String(log.car_id)) }))
+          .sort((a, b) => (Date.parse(b.start_time) || 0) - (Date.parse(a.start_time) || 0) || Number(b.id) - Number(a.id)))
+        setDatabaseLogCount(totals.count)
+        setCurrentDateRange(range)
       } catch (err) {
-        console.error(err)
+        if (!active) return
+        console.error('Dashboard load failed', err)
+        setAnalyticsError(!range ? err.message : 'โหลดข้อมูลไม่ครบ จึงยังไม่แสดงยอด กรุณาลองใหม่')
       } finally {
-        setLoading(false)
+        if (active) setLoading(false)
       }
     }
-    fetchFilteredData()
-  }, [timeFilter, selectedMonth, customStartDate, customEndDate, dashboardView])
+    loadData()
+    return () => { active = false; controller.abort() }
+  }, [timeFilter, selectedMonth, customStartDate, customEndDate, dashboardView, showWelcome, retryDashboard])
 
   useEffect(() => {
-    if (carsList.length === 0) return
-
-    const parseNum = (val) => {
-        if (val === null || val === undefined || val === '') return 0;
-        const strVal = String(val).replace(/,/g, '').replace(/[^\d.-]/g, '');
-        const parsed = parseFloat(strVal);
-        return isNaN(parsed) ? 0 : parsed;
-    };
+    const parseNum = val => dashboardNumber(val) ?? 0;
 
     const isEVCar = (c) => String(c.fuel_type || '').trim().toUpperCase() === 'EV';
     const isRentalCar = (c) => String(c.ownership_type || '').trim() === 'รถเช่า' || String(c.ownership_type || '').includes('เช่า');
@@ -283,10 +226,12 @@ export default function UltimateDashboard() {
     
     // filteredLogs ใช้เฉพาะรถในหมวดหมู่ที่เลือก
     const filteredLogs = rawLogs.filter(l => allowedCarIds.has(String(l.car_id)));
+    const completedLogs = filteredLogs.filter(isDashboardCompleted);
+    const completedDrives = completedLogs.filter(log => isDashboardDrive(log));
 
     // ✅ คำนวณความเคลื่อนไหวล่าสุด
     const latestMovementsList = filteredCarsList.map(c => {
-        const cLogs = rawLogs.filter(l => String(l.car_id) === String(c.id));
+        const cLogs = filteredLogs.filter(l => String(l.car_id) === String(c.id) && isDashboardDrive(l));
         if (cLogs.length === 0) {
             return {
                 plate: c.plate_number || '-',
@@ -303,7 +248,7 @@ export default function UltimateDashboard() {
         const latestLog = cLogs[0];
         const start = latestLog.start_time ? new Date(latestLog.start_time) : null;
         const end = latestLog.end_time ? new Date(latestLog.end_time) : null;
-        const isCompleted = latestLog.is_completed !== false && end != null;
+        const isCompleted = isDashboardCompleted(latestLog);
 
         let duration = '';
         if (isCompleted && start && end) {
@@ -316,11 +261,11 @@ export default function UltimateDashboard() {
         return {
             plate: c.plate_number || '-',
             driver: latestLog.driver_name || '-',
-            startStr: start ? start.toLocaleTimeString('th-TH', { hour: '2-digit', minute:'2-digit' }) : '-',
-            endStr: isCompleted ? end.toLocaleTimeString('th-TH', { hour: '2-digit', minute:'2-digit' }) : 'ยังไม่คืน',
+            startStr: start ? start.toLocaleTimeString('th-TH', { timeZone:'Asia/Bangkok', hour: '2-digit', minute:'2-digit' }) : '-',
+            endStr: isCompleted ? end.toLocaleTimeString('th-TH', { timeZone:'Asia/Bangkok', hour: '2-digit', minute:'2-digit' }) : 'ยังไม่คืน',
             duration: duration,
             isCompleted: isCompleted,
-            dateStr: start ? start.toLocaleDateString('th-TH', { day:'2-digit', month:'short' }) : '',
+            dateStr: start ? start.toLocaleDateString('th-TH', { timeZone:'Asia/Bangkok', day:'2-digit', month:'short' }) : '',
             timestamp: start ? start.getTime() : 0,
             hasData: true
         };
@@ -329,44 +274,24 @@ export default function UltimateDashboard() {
         return b.timestamp - a.timestamp;
     });
 
-    const getLogDistance = (l) => {
-        const start = parseNum(l.start_mileage);
-        const end = parseNum(l.end_mileage);
-        if (end > start) return end - start;
-        if (parseNum(l.distance) > 0) return parseNum(l.distance); 
-        return 0;
-    }
-
     const fleetData = filteredCarsList.map((c, index) => {
-        const cLogs = filteredLogs.filter(l => String(l.car_id) === String(c.id) && l.is_completed !== false);
+        const cLogs = completedDrives.filter(l => String(l.car_id) === String(c.id));
+        const carRecords = completedLogs.filter(l => String(l.car_id) === String(c.id));
         const isEV = evCarIds.has(String(c.id));
-        
-        const validStartLogs = cLogs.filter(l => parseNum(l.start_mileage) > 0);
-        const validEndLogs = cLogs.filter(l => parseNum(l.end_mileage) > 0);
-        
-        const minStartMil = validStartLogs.length > 0 ? Math.min(...validStartLogs.map(l => parseNum(l.start_mileage))) : 0;
-        const maxEndMil = validEndLogs.length > 0 ? Math.max(...validEndLogs.map(l => parseNum(l.end_mileage))) : 0;
-
-        let totalD = 0;
-        if (maxEndMil > minStartMil && minStartMil > 0) {
-            totalD = maxEndMil - minStartMil;
-        } else {
-            totalD = cLogs.reduce((s, l) => s + getLogDistance(l), 0);
-            if (totalD === 0) {
-                totalD = parseNum(c.mileage) || parseNum(c.current_mileage) || parseNum(c.distance) || 0;
-            }
-        }
-
-        const totalC = cLogs.reduce((s, l) => s + parseNum(l.fuel_cost), 0);
-        const totalL = cLogs.reduce((s, l) => s + parseNum(l.fuel_liters), 0);
-        const chargeCount = cLogs.filter(l => parseNum(l.battery_after) > 0 || parseNum(l.fuel_liters) > 0).length;
+        const totalD = cLogs.reduce((sum, log) => sum + dashboardDistance(log), 0);
+        const fuelRows = isEV ? carRecords.filter(log => isChargeTrip(log, c)) : cLogs;
+        const totalC = fuelRows.reduce((sum, log) => sum + parseNum(log.fuel_cost), 0);
+        const totalL = fuelRows.reduce((sum, log) => sum + parseNum(log.fuel_liters), 0);
+        const chargeCount = isEV ? fuelRows.length : fuelRows.filter(log => parseNum(log.fuel_liters) > 0).length;
 
         const cRepairs = repairLogs.filter(r => String(r.car_id) === String(c.id));
         const totalRepairCost = cRepairs.reduce((s, r) => s + parseNum(r.cost), 0);
         const repairCount = cRepairs.length;
 
-        const startMil = minStartMil > 0 ? minStartMil : '-';
-        const endMil = maxEndMil > 0 ? maxEndMil : '-';
+        const startMil = cLogs.findLast(log => dashboardNumber(log.start_mileage) !== null)?.start_mileage ?? '-';
+        const lastReturn = cLogs.reduce((last, log) => dashboardNumber(log.end_mileage) !== null
+          && (!last || Date.parse(log.end_time) > Date.parse(last.end_time)) ? log : last, null);
+        const endMil = lastReturn?.end_mileage ?? '-';
 
         const purposes = {};
         const locations = {};
@@ -434,20 +359,23 @@ export default function UltimateDashboard() {
     }));
     setPrintData(pData);
 
-    const completedLogs = filteredLogs.filter(l => l.is_completed !== false);
+
 
     const evDist = fleetData.filter(c => c.type === 'EV').reduce((s, c) => s + c.dist, 0);
     const gDist = fleetData.filter(c => c.type !== 'EV').reduce((s, c) => s + c.dist, 0);
     const totalDist = gDist + evDist;
-    const totalTrips = completedLogs.filter(l => !l.parent_trip_log_id).length;
+    const totalTrips = completedDrives.length;
 
-    const gasLogs = completedLogs.filter(l => !evCarIds.has(String(l.car_id)));
+    const gasLogs = completedDrives.filter(l => !evCarIds.has(String(l.car_id)));
     const gCost = gasLogs.reduce((s, l) => s + parseNum(l.fuel_cost), 0);
     const gLiters = gasLogs.reduce((s, l) => s + parseNum(l.fuel_liters), 0);
 
     const evLogs = completedLogs.filter(l => evCarIds.has(String(l.car_id)));
-    const evCharges = evLogs.filter(l => parseNum(l.battery_after) > 0);
-    const battGains = evCharges.map(l => (parseNum(l.battery_after) - parseNum(l.battery_before)));
+    const evCharges = evLogs.filter(l => isChargeTrip(l));
+    const battGains = evCharges.flatMap(l => {
+      const before = dashboardNumber(l.battery_before), after = dashboardNumber(l.battery_after)
+      return before !== null && after !== null && before >= 0 && after <= 100 && after >= before ? [after - before] : []
+    });
     const avgCharge = battGains.length > 0 ? (battGains.reduce((a,b)=>a+b,0)/battGains.length) : 0;
 
     const driverMap = {}
@@ -456,25 +384,15 @@ export default function UltimateDashboard() {
 
     // ✅ สร้างแกนเวลาอ้างอิงรายวัน ให้แสดงวันในกราฟได้ครบถ้วน
     const trendMap = new Map();
-    if (!currentDateRange.isAllTime && currentDateRange.start && currentDateRange.end) {
-        let curr = new Date(currentDateRange.start);
-        const end = new Date(currentDateRange.end);
-        let safety = 0;
-        // ป้องกันลูปไม่สิ้นสุด
-        while (curr <= end && safety < 366) {
-            const yyyy = curr.getFullYear();
-            const mm = String(curr.getMonth() + 1).padStart(2, '0');
-            const dd = String(curr.getDate()).padStart(2, '0');
-            const localDateStr = `${yyyy}-${mm}-${dd}`;
-            const label = curr.toLocaleDateString('th-TH', {day: '2-digit', month: 'short'});
-            
-            trendMap.set(localDateStr, { label, val: 0 });
-            curr.setDate(curr.getDate() + 1);
-            safety++;
-        }
+    // Long custom periods show observed days rather than dropping events after one year.
+    if (!currentDateRange.isAllTime && currentDateRange.firstDay
+        && currentDateRange.lastDay < shiftDashboardDay(currentDateRange.firstDay, 366)) {
+      for (let day = currentDateRange.firstDay; day <= currentDateRange.lastDay; day = shiftDashboardDay(day, 1)) {
+        trendMap.set(day, { label: new Date(day + 'T00:00:00Z').toLocaleDateString('th-TH', { timeZone:'Asia/Bangkok', day:'2-digit', month:'short' }), val: 0 });
+      }
     }
 
-    completedLogs.forEach(l => {
+    completedDrives.forEach(l => {
       if (!driverMap[l.driver_name]) driverMap[l.driver_name] = { logs: [], cars: new Set(), purposes: {}, locations: {} }
       driverMap[l.driver_name].logs.push(l);
       if (l.cars?.plate_number) driverMap[l.driver_name].cars.add(l.cars.plate_number)
@@ -499,26 +417,14 @@ export default function UltimateDashboard() {
 
       if (l.location && l.location !== '-') { locMap[l.location] = (locMap[l.location] || 0) + 1 }
       
-      // ✅ กราฟรายชั่วโมง
-      const hour = new Date(l.start_time).getHours()
-      hourlyMap[hour]++
-
-      // ✅ กราฟรายวัน (Map Date)
-      const lDate = new Date(l.start_time);
-      const yyyy = lDate.getFullYear();
-      const mm = String(lDate.getMonth() + 1).padStart(2, '0');
-      const dd = String(lDate.getDate()).padStart(2, '0');
-      const localDateStr = `${yyyy}-${mm}-${dd}`;
-      
-      if (currentDateRange.isAllTime) {
-          if (!trendMap.has(localDateStr)) {
-              trendMap.set(localDateStr, { label: lDate.toLocaleDateString('th-TH', {day: '2-digit', month: 'short', year: '2-digit'}), val: 0 });
-          }
-          trendMap.get(localDateStr).val += 1;
-      } else {
-          if (trendMap.has(localDateStr)) {
-              trendMap.get(localDateStr).val += 1;
-          }
+      const hour = bangkokHour(l.start_time)
+      if (hour !== null) hourlyMap[hour]++
+      const day = bangkokDay(l.start_time)
+      if (day) {
+        if (!trendMap.has(day)) trendMap.set(day, {
+          label: new Date(l.start_time).toLocaleDateString('th-TH', { timeZone:'Asia/Bangkok', day:'2-digit', month:'short', year:'2-digit' }), val: 0
+        })
+        trendMap.get(day).val++
       }
     })
     
@@ -529,23 +435,7 @@ export default function UltimateDashboard() {
     const sortedHourly = hourlyMap.map((val, label) => ({ label: `${label}:00`, val }))
 
     const driverList = Object.entries(driverMap).map(([name, data]) => {
-      let driverTotalDist = 0;
-      const logsByCar = {};
-      data.logs.forEach(l => {
-          if (!logsByCar[l.car_id]) logsByCar[l.car_id] = [];
-          logsByCar[l.car_id].push(l);
-      });
-      
-      Object.keys(logsByCar).forEach(cId => {
-          const cLogs = logsByCar[cId];
-          const allMils = cLogs.flatMap(l => [parseNum(l.start_mileage), parseNum(l.end_mileage)]).filter(m => m > 0);
-          if (allMils.length > 0) {
-              const minM = Math.min(...allMils);
-              const maxM = Math.max(...allMils);
-              if (maxM > minM) { driverTotalDist += (maxM - minM); }
-          }
-      });
-
+      const driverTotalDist = data.logs.reduce((sum, log) => sum + dashboardDistance(log), 0);
       return {
         name, 
         trips: data.logs.length, 
@@ -562,7 +452,7 @@ export default function UltimateDashboard() {
 
     const carDriverMap = {}
     filteredCarsList.forEach(c => {
-      const cLogs = completedLogs.filter(l => String(l.car_id) === String(c.id) && !l.parent_trip_log_id)
+      const cLogs = completedDrives.filter(l => String(l.car_id) === String(c.id))
       if (cLogs.length > 0) {
         const drivers = {}
         cLogs.forEach(l => {
@@ -584,6 +474,7 @@ export default function UltimateDashboard() {
     setGlobalStats({
       totalDistance: totalDist,
       totalTrips: totalTrips,
+      visibleLogCount: filteredLogs.length,
       fuelSavings: (evDist * (gCost / (gDist || 1))).toFixed(0),
       activeRate: filteredCarsList.length > 0 ? ((busy / filteredCarsList.length) * 100).toFixed(0) : 0,
       availableCars: avail,
@@ -688,18 +579,19 @@ export default function UltimateDashboard() {
               <button 
                 key={cat.id} 
                 onClick={() => handleSelectCategory(cat.id)}
+                data-menu-swatch={cat.id}
                 className="dashboard-category kpn-surface group relative flex min-h-[148px] flex-col overflow-hidden rounded-[12px] border border-[#dce1e2] bg-white p-4 text-left transition-colors hover:border-[#5b246b] md:min-h-[176px] md:p-5"
                 style={{animationDelay: `${index * 80}ms`}}
               >
-                <span className="absolute right-3 top-3 text-[10px] font-medium text-[#939b9e]">0{index + 1}</span>
-                <div className={`mb-auto flex h-12 w-12 items-center justify-center rounded-[15px] ${cat.bg} transition-transform duration-300 group-hover:scale-105 md:h-14 md:w-14 md:rounded-[18px]`}
+                <span className="menu-card-index absolute right-3 top-3 text-[10px] font-medium text-[#939b9e]">0{index + 1}</span>
+                <div className={`menu-card-icon mb-auto flex h-12 w-12 items-center justify-center rounded-[15px] ${cat.bg} transition-transform duration-300 group-hover:scale-105 md:h-14 md:w-14 md:rounded-[18px]`}
                      style={{color: cat.iconBg}}>
                   <Icon icon={cat.iconName} width="29" height="29" />
                 </div>
                 
                 <div className="mt-4 w-full">
-                  <div className="flex items-end justify-between gap-2"><h3 className="text-[16px] font-semibold text-[#20272b] md:text-[18px]">{cat.title}</h3><span className="dashboard-category-arrow flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#f5f5f3] text-[#687279]"><Icon icon="ph:arrow-up-right-bold" width="14" height="14" /></span></div>
-                  <p className="mt-1.5 line-clamp-2 text-[10px] leading-snug text-[#737b8e] md:text-[12px]">{cat.desc}</p>
+                  <div className="flex items-end justify-between gap-2"><h3 className="menu-card-title text-[16px] font-semibold text-[#20272b] md:text-[18px]">{cat.title}</h3><span className="dashboard-category-arrow flex h-7 w-7 shrink-0 items-center justify-center rounded-[6px] bg-[#f5f5f3] text-[#687279]"><Icon icon="ph:arrow-up-right-bold" width="14" height="14" /></span></div>
+                  <p className="menu-card-description mt-1.5 line-clamp-2 text-[10px] leading-snug text-[#737b8e] md:text-[12px]">{cat.desc}</p>
                 </div>
               </button>
             ))}
@@ -711,7 +603,16 @@ export default function UltimateDashboard() {
     )
   }
 
-  if (loading && !showWelcome) return <PageSkeleton variant="dashboard" />
+  if (dashboardView === 'analytics' && (loading || analyticsError || databaseLogCount === null)) {
+    if (!analyticsError) return <PageSkeleton variant="dashboard" />
+    return <main className="kpn-screen kpn-dashboard min-h-screen p-6">
+      <div className="dashboard-panel mx-auto max-w-lg space-y-4 p-6" role="alert">
+        <p>{analyticsError}</p>
+        <button type="button" className="rounded-full bg-[#252621] px-5 py-2 text-white" onClick={() => { setAnalyticsError(''); setRetryDashboard(value => value + 1) }}>โหลดใหม่</button>
+        <button type="button" className="ml-3 rounded-full border px-5 py-2" onClick={() => setShowWelcome(true)}>กลับไปเลือกหมวด</button>
+      </div>
+    </main>
+  }
 
   const maxTrend  = Math.max(...analytics.dailyTrend.map(d => d.val), 1);
   const maxHourly = Math.max(...analytics.hourlyTrend.map(d => d.val), 1);
@@ -1134,7 +1035,10 @@ export default function UltimateDashboard() {
                   {globalStats.totalDistance.toLocaleString()}
                   <span className="text-[16px] font-normal text-white/50 ml-1">กม.</span>
                 </p>
-                <p className="text-[11px] text-white/40 mt-1">{globalStats.totalTrips} ภารกิจ · ~{globalStats.avgTripDist} กม./รอบ</p>
+                <p className="text-[11px] text-white/80 mt-2">{globalStats.totalTrips.toLocaleString()} เที่ยวขับที่คืนแล้ว · ~{globalStats.avgTripDist} กม./เที่ยว</p>
+                <p className="mt-1 text-[11px] text-white/80">รายการของรถที่แสดงในหมวดนี้ {(globalStats.visibleLogCount ?? 0).toLocaleString()} รายการ</p>
+                <p data-dashboard-log-count className="mt-1 text-[11px] text-white/80">รายการทั้งหมดในฐานของสาขานี้ {databaseLogCount.toLocaleString()} รายการ</p>
+                <p className="mt-1 text-[11px] text-white/70">ตามช่วงวันที่ที่เลือก รวมรถที่ซ่อน รถที่ยังไม่คืน และการชาร์จ EV</p>
               </div>
             </div>
 

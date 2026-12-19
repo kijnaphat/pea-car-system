@@ -151,8 +151,7 @@
   .fizz-studio .kpn-dashboard .dashboard-welcome-intro {
     background: var(--studio-aqua); border: 1px solid #a6cacc; box-shadow: none;
   }
-  .fizz-studio .kpn-dashboard .dashboard-intro-icon,
-  .fizz-studio .kpn-dashboard .dashboard-category > div:first-of-type {
+  .fizz-studio .kpn-dashboard .dashboard-intro-icon {
     background: #ecf2c5 !important; color: var(--studio-ink) !important;
   }
 
@@ -189,6 +188,76 @@
   .fizz-studio .repair-ledger-page .repair-ledger-button-primary:not(:disabled),
   .fizz-studio .fleet-export-dialog .fleet-export-primary:not(:disabled) {
     background: var(--studio-ink); color: white; border-radius: 999px;
+  }
+
+  /* Menu chips use persistent category IDs, never the grid position or vehicle status. */
+  [data-menu-swatch] {
+    --tile-paper: #e6edce;
+    --tile-chip: #d3dfad;
+    --tile-ink: #39491e;
+  }
+  [data-menu-swatch="all"], [data-menu-swatch="cars"] {
+    --tile-paper: #e4efad; --tile-chip: #c9e16e; --tile-ink: #39481c;
+  }
+  [data-menu-swatch="pea"], [data-menu-swatch="departments"] {
+    --tile-paper: #e6dbf7; --tile-chip: #cfb9ee; --tile-ink: #503663;
+  }
+  [data-menu-swatch="rental"], [data-menu-swatch="mileage"] {
+    --tile-paper: #fad8c2; --tile-chip: #f5b997; --tile-ink: #663923;
+  }
+  [data-menu-swatch="ev"], [data-menu-swatch="operation_areas"] {
+    --tile-paper: #cbead9; --tile-chip: #a3dbbf; --tile-ink: #204d40;
+  }
+  [data-menu-swatch="staff"] {
+    --tile-paper: #d0eaf3; --tile-chip: #a9d9e8; --tile-ink: #25495b;
+  }
+  [data-menu-swatch="tasks"] {
+    --tile-paper: #f9e5b0; --tile-chip: #f1ce83; --tile-ink: #5c4420;
+  }
+  [data-menu-swatch="discord"] {
+    --tile-paper: #d9e0fa; --tile-chip: #b9c7f1; --tile-ink: #354773;
+  }
+  .fizz-studio .kpn-screen :is(.dashboard-category,.admin-menu-card)[data-menu-swatch] {
+    background: var(--tile-paper) !important;
+    color: var(--tile-ink);
+    border-color: var(--tile-chip) !important;
+    box-shadow: 0 3px 0 var(--tile-chip) !important;
+  }
+  /* A curved double line in the corner, behind the printed section number. */
+  .fizz-studio :is(.dashboard-category,.admin-menu-card)[data-menu-swatch]::before {
+    content: ""; position: absolute; top: -48px; right: -25px;
+    width: 89px; height: 89px; pointer-events: none; color: var(--tile-ink);
+    border: 1px solid currentColor; outline: 1px solid currentColor; outline-offset: 6px;
+    opacity: .13; border-radius: 45% 55% 52% 48%; transform: rotate(17deg);
+  }
+  .fizz-studio .kpn-screen button[data-menu-swatch] :is(.menu-card-icon,.admin-menu-icon,.admin-sidebar-icon) {
+    background: var(--tile-chip) !important; color: var(--tile-ink) !important;
+    border: 1px solid var(--tile-ink) !important;
+  }
+  .fizz-studio .kpn-screen [data-menu-swatch] :is(.menu-card-title,.menu-card-description,.menu-card-index) {
+    color: var(--tile-ink);
+  }
+  .fizz-studio .kpn-screen [data-menu-swatch] .menu-card-index {
+    font-weight: 650; font-variant-numeric: tabular-nums;
+  }
+  .fizz-studio .kpn-screen [data-menu-swatch] :is(.dashboard-category-arrow,.admin-menu-arrow) {
+    background: var(--tile-ink); color: white;
+  }
+  /* Desktop admin keeps a quiet rail; the selected destination carries its full colour. */
+  .fizz-studio .kpn-screen .admin-sidebar-link.is-active[data-menu-swatch] {
+    background: var(--tile-paper) !important; color: var(--tile-ink) !important;
+    border-color: var(--tile-chip) !important;
+  }
+  .fizz-studio .kpn-screen .admin-sidebar-link.is-active[data-menu-swatch] > span:last-child > span:last-child {
+    color: var(--tile-ink) !important;
+  }
+  .fizz-studio .kpn-screen :is(.dashboard-category,.admin-menu-card)[data-menu-swatch]:focus-visible {
+    outline: 3px solid var(--tile-ink); outline-offset: 3px;
+  }
+  @media (hover: hover) {
+    .fizz-studio .kpn-screen :is(.dashboard-category,.admin-menu-card)[data-menu-swatch]:hover {
+      border-color: var(--tile-ink) !important;
+    }
   }
 
   /* Keep the existing desktop rail, phone dock, modal hiding and safe-area geometry. */
