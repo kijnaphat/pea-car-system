@@ -1,14 +1,14 @@
 ﻿'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { supabase } from '@/lib/supabaseClient'
-import { optimizeCarImage, MAX_CAR_UPLOAD_BYTES } from '@/lib/optimizeCarImage'
+import { optimizeCarImage, MAX_CAR_ORIGINAL_BYTES, MAX_CAR_UPLOAD_BYTES } from '@/lib/optimizeCarImage'
 import { useRouter } from 'next/navigation'
 import { Icon } from '@iconify/react'
 import PageSkeleton from '@/app/components/PageSkeleton'
 import CarQrLabel from '@/app/components/CarQrLabel'
 import DataManagementPanel from '@/app/admin/components/DataManagementPanel'
 import DiscordAuditPanel from '@/app/admin/components/DiscordAuditPanel'
-import { CAR_IMAGE_BUCKET, getCarImage, getLegacyCarImage, isCarImageStoragePaused } from '@/lib/carImages'
+import { getCarImageBucket, getCarImage } from '@/lib/carImages'
 import { countPendingAnomalies } from '@/lib/tripAnomalies'
 import { clearMileageReviewCache, loadMileageReviewData } from '@/lib/mileageReviewData'
 import { startVisiblePolling } from '@/lib/visiblePolling'
@@ -21,8 +21,6 @@ const initialStaffData = { staff_code: '', full_name: '', position: '', departme
 const initialTaskData = { name: '', department_id: '' }
 const initialDepartmentData = { name: '' }
 const initialOperationAreaData = { name: '' }
-const carImageStoragePaused = isCarImageStoragePaused()
-const carImagePauseMessage = 'พักการเพิ่มหรือเปลี่ยนรูปรถชั่วคราวเพื่อประหยัดโควตา รูปเดิมยังแสดงได้ และบันทึกข้อมูลรถได้ตามปกติ'
 
 const fieldLabels = {
   plate_number: 'ป้ายทะเบียน', model: 'ยี่ห้อ/รุ่น', car_type: 'ประเภทรถ', fuel_type: 'ประเภทพลังงาน', 
@@ -65,10 +63,11 @@ export default function AdminDashboard() {
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, table: '', data: null })
   const [updateModal, setUpdateModal] = useState({ isOpen: false, table: '', oldData: null, newData: null })
   const [carImageFile, setCarImageFile] = useState(null)
+  const [isOptimizingImage, setIsOptimizingImage] = useState(false)
+  const imageSelectionRef = useRef(0)
   const [carImagePreview, setCarImagePreview] = useState('')
   const [removeCarImage, setRemoveCarImage] = useState(false)
   const [qrCar, setQrCar] = useState(null)
-  const [isMigratingImages, setIsMigratingImages] = useState(false)
   const [mileageAnomalyCount, setMileageAnomalyCount] = useState(0)
   const [pendingBillingCount, setPendingBillingCount] = useState(0)
 
@@ -152,6 +151,8 @@ export default function AdminDashboard() {
   }
 
   const cancelEdit = () => {
+    imageSelectionRef.current++
+    setIsOptimizingImage(false)
     setEditingId(null)
     setCarData(initialCarData); setStaffData(initialStaffData)
     setTaskData(initialTaskData); setDepartmentData(initialDepartmentData)
@@ -168,6 +169,8 @@ export default function AdminDashboard() {
     delete cleanData.departments 
 
     if (type === 'cars') {
+      imageSelectionRef.current++
+      setIsOptimizingImage(false)
       setCarData({ ...cleanData, fuel_type: cleanData.fuel_type || '', department_id: cleanData.department_id || '', image_path: cleanData.image_path || '' })
       setCarImageFile(null)
       setCarImagePreview(getCarImage(cleanData) || '')
@@ -182,7 +185,6 @@ export default function AdminDashboard() {
   }
 
   const handleCarImageChange = async (event) => {
-    if (carImageStoragePaused) { event.target.value = ''; return }
     const file = event.target.files?.[0]
     if (!file) return
     const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/avif']
@@ -191,29 +193,35 @@ export default function AdminDashboard() {
       event.target.value = ''
       return
     }
-    if (file.size > 5 * 1024 * 1024) {
-      alert('ขนาดรูปต้องไม่เกิน 5 MB')
+    if (file.size > MAX_CAR_ORIGINAL_BYTES) {
+      alert('ขนาดรูปต้นฉบับต้องไม่เกิน 12 MB')
       event.target.value = ''
       return
     }
+    const selection = ++imageSelectionRef.current
+    setIsOptimizingImage(true)
     try {
       const optimizedFile = await optimizeCarImage(file)
+      if (selection !== imageSelectionRef.current) return
       if (carImagePreview?.startsWith('blob:')) URL.revokeObjectURL(carImagePreview)
       setCarImageFile(optimizedFile)
       setCarImagePreview(URL.createObjectURL(optimizedFile))
       setRemoveCarImage(false)
     } catch (error) {
+      if (selection !== imageSelectionRef.current) return
       alert(error.message || 'ไม่สามารถย่อรูปได้ กรุณาเลือกไฟล์ใหม่')
       event.target.value = ''
+    } finally {
+      if (selection === imageSelectionRef.current) setIsOptimizingImage(false)
     }
   }
 
   const uploadCarImage = async (carId, file) => {
-    if (carImageStoragePaused) throw new Error(carImagePauseMessage)
     if (file.size > MAX_CAR_UPLOAD_BYTES) throw new Error('กรุณาเลือกรูปใหม่เพื่อย่อขนาดก่อนอัปโหลด')
-    const extension = file.type === 'image/webp' ? 'webp' : (file.name.split('.').pop() || 'jpg').toLowerCase()
-    const imagePath = `cars/${carId}/main-${Date.now()}.${extension}`
-    const { error } = await supabase.storage.from(CAR_IMAGE_BUCKET).upload(imagePath, file, {
+    if (!['image/webp', 'image/jpeg'].includes(file.type) || file.size === 0) throw new Error('ไฟล์ภาพไม่พร้อมอัปโหลด')
+    const extension = file.type === 'image/webp' ? 'webp' : 'jpg'
+    const imagePath = `cars/${carId}/compact-v1-${crypto.randomUUID()}.${extension}`
+    const { error } = await supabase.storage.from(getCarImageBucket(imagePath)).upload(imagePath, file, {
       upsert: false,
       contentType: file.type,
       cacheControl: '31536000',
@@ -222,42 +230,6 @@ export default function AdminDashboard() {
     return imagePath
   }
 
-  const migrateLegacyImages = async () => {
-    if (carImageStoragePaused) return
-    const carsToMigrate = carsList.filter(car => !car.image_path && getLegacyCarImage(car))
-    if (carsToMigrate.length === 0) return
-    setIsMigratingImages(true)
-    try {
-      const groupedCars = new Map()
-      carsToMigrate.forEach(car => {
-        const legacyImage = getLegacyCarImage(car)
-        if (!groupedCars.has(legacyImage)) groupedCars.set(legacyImage, [])
-        groupedCars.get(legacyImage).push(car.id)
-      })
-
-      for (const [legacyImage, carIds] of groupedCars) {
-        const response = await fetch(legacyImage)
-        if (!response.ok) throw new Error(`ไม่สามารถอ่านไฟล์เดิม ${legacyImage}`)
-        const original = await response.blob()
-        const blob = await optimizeCarImage(new File([original], legacyImage.split('/').pop(), { type: original.type || 'image/png' }))
-        const imagePath = `legacy/${legacyImage.split('/').pop()}-${Date.now()}.${blob.type === 'image/webp' ? 'webp' : 'jpg'}`
-        const { error: uploadError } = await supabase.storage.from(CAR_IMAGE_BUCKET).upload(imagePath, blob, {
-          upsert: false,
-          contentType: blob.type || 'image/png',
-          cacheControl: '31536000',
-        })
-        if (uploadError) throw uploadError
-        const { error: updateError } = await supabase.from('cars').update({ image_path: imagePath }).in('id', carIds)
-        if (updateError) throw updateError
-      }
-      alert(`ย้ายรูปรถเดิมเข้า Supabase Storage สำเร็จ ${carsToMigrate.length} คัน`)
-      fetchData()
-    } catch (error) {
-      alert('ย้ายรูปเดิมไม่สำเร็จ: ' + error.message)
-    } finally {
-      setIsMigratingImages(false)
-    }
-  }
 
   // 📍 ฟังก์ชันใหม่สำหรับสลับสวิตช์ เปิด-ปิด การแสดงผล
   const toggleCarVisibility = async (carId, currentStatus) => {
@@ -307,6 +279,7 @@ export default function AdminDashboard() {
   }
 
   const executeInsert = async (table, payload) => {
+    if (table === 'cars' && isOptimizingImage) return
     setIsSubmitting(true)
     try {
       if (table === 'cars') {
@@ -332,6 +305,7 @@ export default function AdminDashboard() {
   }
 
   const executeUpdate = async () => {
+    if (updateModal.table === 'cars' && isOptimizingImage) return
     setIsSubmitting(true)
     const { table, newData } = updateModal
     try {
@@ -344,11 +318,11 @@ export default function AdminDashboard() {
       if (error) throw error; 
       if (!data || data.length === 0) throw new Error('ไม่พบข้อมูลที่ต้องการแก้ไข');
       if (table === 'cars' && removeCarImage && previousImagePath?.startsWith('cars/')) {
-        const { error: removeError } = await supabase.storage.from(CAR_IMAGE_BUCKET).remove([previousImagePath])
+        const { error: removeError } = await supabase.storage.from(getCarImageBucket(previousImagePath)).remove([previousImagePath])
         if (removeError) console.error('Remove old car image:', removeError.message)
       }
       if (table === 'cars' && carImageFile && previousImagePath?.startsWith('cars/') && previousImagePath !== updatePayload.image_path) {
-        const { error: removeError } = await supabase.storage.from(CAR_IMAGE_BUCKET).remove([previousImagePath])
+        const { error: removeError } = await supabase.storage.from(getCarImageBucket(previousImagePath)).remove([previousImagePath])
         if (removeError) console.error('Remove replaced car image:', removeError.message)
       }
       alert('อัปเดตข้อมูลสำเร็จ')
@@ -368,7 +342,7 @@ export default function AdminDashboard() {
       if (error) throw error; 
       if (!data || data.length === 0) throw new Error('ไม่สามารถลบข้อมูลได้');
       if (table === 'cars' && itemToDelete.image_path?.startsWith('cars/')) {
-        const { error: removeError } = await supabase.storage.from(CAR_IMAGE_BUCKET).remove([itemToDelete.image_path])
+        const { error: removeError } = await supabase.storage.from(getCarImageBucket(itemToDelete.image_path)).remove([itemToDelete.image_path])
         if (removeError) console.error('Remove car image:', removeError.message)
       }
       alert('ลบข้อมูลออกจากระบบเรียบร้อยแล้ว')
@@ -386,7 +360,6 @@ export default function AdminDashboard() {
   const modelOptions = uniqueCarValues('model', ['อีซูซุ', 'โตโยต้า', 'นิสสัน', 'มิตซูบิชิ', 'ฮีโน่', 'MG'])
   const carTypeOptions = uniqueCarValues('car_type', ['รถกระบะ 4 ประตู', 'รถตู้โดยสาร', 'รถกระเช้าแก้ไฟ', 'รถเครน บรรทุก', 'รถบรรทุก 2 ตัน', 'รถ EV'])
   const usageTypeOptions = uniqueCarValues('usage_type')
-  const carsWithoutStoredImages = carsList.filter(car => !car.image_path && getLegacyCarImage(car)).length
 
   // ผู้ที่ยังไม่ได้เข้าสู่ระบบจะถูกส่งไปหน้า Login จึงใช้โครง loading ของหน้า Login
   if (loadingSession) return <PageSkeleton variant="login" />
@@ -664,18 +637,17 @@ export default function AdminDashboard() {
                   <div><label className={labelStyle}>แสดงที่หน้า Home</label><select value={String(carData.is_visible !== false)} onChange={e => setCarData({...carData, is_visible: e.target.value === 'true'})} className={inputStyle}><option value="true">แสดงรถ</option><option value="false">ซ่อนรถ</option></select></div>
 
                   <div className="sm:col-span-2 lg:col-span-3">
-                    <label className={labelStyle}>รูปรถ (JPG, PNG, WebP, AVIF · ไม่เกิน 5 MB)</label>
-                    <label className={`flex min-h-[116px] items-center gap-4 rounded-[16px] border-2 border-dashed border-[#d9c8de] bg-[#fcf9fd] p-4 transition-colors ${carImageStoragePaused ? 'cursor-default' : 'cursor-pointer hover:border-[#702082]'}`}>
-                      <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={handleCarImageChange} disabled={carImageStoragePaused} className="hidden" />
+                    <label className={labelStyle}>รูปรถ (JPG, PNG, WebP, AVIF · ต้นฉบับไม่เกิน 12 MB)</label>
+                    <label className="flex min-h-[116px] items-center gap-4 rounded-[16px] border-2 border-dashed border-[#d9c8de] bg-[#fcf9fd] p-4 transition-colors cursor-pointer hover:border-[#702082]">
+                      <input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={handleCarImageChange} disabled={isSubmitting || isOptimizingImage} className="hidden" />
                       {carImagePreview ? <img src={carImagePreview} alt="ตัวอย่างรูปรถ" className="h-20 w-28 rounded-[12px] border border-[#eadfed] bg-white object-cover" /> : <span className="flex h-20 w-28 items-center justify-center rounded-[12px] bg-[#f1e6f4] text-[#702082]"><Icon icon="ph:image-square-duotone" width="34" height="34" /></span>}
-                      <span className="min-w-0"><span className="block text-[13px] font-bold text-[#4b1560]">{carImageStoragePaused ? 'ใช้รูปเดิมที่เก็บไว้กับเว็บ' : carImageFile ? carImageFile.name : carImagePreview ? 'คลิกเพื่อเปลี่ยนรูปรถ' : 'คลิกเพื่อเลือกรูปรถ'}</span><span className="mt-1 block text-[11px] text-[#846c89]">{carImageStoragePaused ? carImagePauseMessage : 'รูปนี้จะเก็บใน Supabase Storage และแสดงบนหน้า Home'}</span></span>
+                      <span className="min-w-0"><span className="block text-[13px] font-bold text-[#4b1560]">{carImageFile ? carImageFile.name : carImagePreview ? 'คลิกเพื่อเปลี่ยนรูปรถ' : 'คลิกเพื่อเลือกรูปรถ'}</span><span className="mt-1 block text-[11px] text-[#846c89]">ลดขนาดในเครื่องก่อนส่ง เหลือไม่เกิน 80 KB ต่อรูป ระบบใช้รูปที่แคชไว้จนกว่าจะเปลี่ยน</span></span>
                     </label>
-                    {(carImageFile || carData.image_path) && <button type="button" onClick={() => { if (carImagePreview.startsWith('blob:')) URL.revokeObjectURL(carImagePreview); setCarImageFile(null); setCarImagePreview(''); setCarData({...carData, image_path: ''}); setRemoveCarImage(true) }} className="mt-2 text-[11px] font-semibold text-[#d33c35]">ลบรูปที่เลือก</button>}
+                    {(carImageFile || carData.image_path) && <button type="button" disabled={isOptimizingImage || isSubmitting} onClick={() => { if (carImagePreview.startsWith('blob:')) URL.revokeObjectURL(carImagePreview); setCarImageFile(null); setCarImagePreview(''); setCarData({...carData, image_path: ''}); setRemoveCarImage(true) }} className="mt-2 text-[11px] font-semibold text-[#d33c35]">ลบรูปที่เลือก</button>}
                   </div>
 
                   <div className="flex flex-col justify-end gap-2">
-                    {carsWithoutStoredImages > 0 && <button type="button" onClick={migrateLegacyImages} disabled={isMigratingImages || carImageStoragePaused} className="rounded-[12px] border border-[#dfcfe4] bg-[#f5edf7] px-4 py-3 text-[12px] font-bold text-[#702082] disabled:opacity-50"><Icon icon="ph:database-duotone" width="17" height="17" className="mr-1 inline" />{isMigratingImages ? 'กำลังย้ายรูป...' : `นำรูปเดิมเข้า Storage (${carsWithoutStoredImages} คัน)`}</button>}
-                    <button type="submit" disabled={isSubmitting} className="rounded-[12px] bg-[#ffdd00] px-6 py-3.5 text-[14px] font-bold text-[#3b1746] transition-all hover:bg-[#e8c900] disabled:opacity-50">
+                    <button type="submit" disabled={isSubmitting || isOptimizingImage} className="rounded-[12px] bg-[#ffdd00] px-6 py-3.5 text-[14px] font-bold text-[#3b1746] transition-all hover:bg-[#e8c900] disabled:opacity-50">
                       {isSubmitting ? 'กำลังบันทึก...' : editingId ? 'บันทึกการแก้ไข' : 'สร้างรถและ QR Code'}
                     </button>
                   </div>

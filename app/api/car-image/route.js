@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache'
-import { CAR_IMAGE_BUCKET, getBundledCarImageUrl, isCarImageStoragePaused } from '@/lib/carImages'
+import { getCarImageBucket, getBundledCarImageUrl, isCarImageStoragePaused, isCompactCarImagePath } from '@/lib/carImages'
+import { MAX_CAR_UPLOAD_BYTES } from '@/lib/optimizeCarImage'
 import { IMAGE_CACHE_SECONDS, createCarSourceReader, optimizeImageSource, parseCarImageRequest,
   readBoundedImage, renderCarImage } from '@/lib/carImageDelivery'
 
@@ -7,8 +8,12 @@ export const runtime = 'nodejs'
 
 const persistentSource = unstable_cache(async (projectUrl, imagePath) => {
   const encodedPath = imagePath.split('/').map(encodeURIComponent).join('/')
-  const response = await fetch(`${projectUrl}/storage/v1/object/public/${CAR_IMAGE_BUCKET}/${encodedPath}`, {
+  const compact = isCompactCarImagePath(imagePath)
+  const publicKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (compact && !publicKey) throw new Error('Missing public Storage credentials')
+  const response = await fetch(`${projectUrl}/storage/v1/object/${compact ? 'authenticated' : 'public'}/${getCarImageBucket(imagePath)}/${encodedPath}`, {
     cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000),
+    ...(compact && { headers: { apikey: publicKey, ...(publicKey.startsWith('eyJ') && { Authorization: `Bearer ${publicKey}` }) } }),
   })
   if (!response.ok) {
     const error = new Error('Image source unavailable')
@@ -17,7 +22,7 @@ const persistentSource = unstable_cache(async (projectUrl, imagePath) => {
   }
   // Persist AFTER resizing: even a 5 MB original produces a <350 KB JSON entry.
   // Shared by all variants and retained across requests/instances/deployments.
-  return optimizeImageSource(await readBoundedImage(response))
+  return optimizeImageSource(await readBoundedImage(response, isCompactCarImagePath(imagePath) ? MAX_CAR_UPLOAD_BYTES : undefined))
 }, ['car-image-optimized-source-v2'], { revalidate: IMAGE_CACHE_SECONDS })
 
 const readSource = createCarSourceReader(persistentSource)
@@ -37,7 +42,7 @@ export async function GET(request) {
   } })
   // Stop BEFORE consulting either cache or origin. This also protects valid old
   // API links to obsolete/unbundled originals, without breaking existing photos.
-  if (isCarImageStoragePaused(projectUrl)) return new Response(null, { status: 307, headers: {
+  if (isCarImageStoragePaused(projectUrl) && !isCompactCarImagePath(image.path)) return new Response(null, { status: 307, headers: {
     Location: '/car-placeholder.svg', 'Cache-Control': 'public, max-age=300',
     'X-Car-Image-Delivery': 'local-fallback',
   } })
