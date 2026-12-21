@@ -25,16 +25,24 @@ try {
       id bigint generated always as identity primary key, car_id bigint references public.cars(id),
       activity_type text, parent_trip_log_id bigint, start_time timestamptz default now(),
       end_time timestamptz, is_completed boolean default false, start_mileage integer,
-      end_mileage integer,battery_before integer,battery_after integer,fuel_liters numeric,fuel_cost numeric
+      end_mileage integer,battery_before integer,battery_after integer,fuel_liters numeric,fuel_cost numeric,
+      driver_staff_id bigint, task_id integer, driver_name text, driver_position text, location text,
+      station_type text, station_name text
     );
-    create table public.staff(id bigint primary key,staff_code text);
+    create table public.staff(id bigint primary key,staff_code text,full_name text,position text,department_id integer);
+    create table public.tasks(id integer primary key,department_id integer);
+    create table public.operation_areas(id integer primary key);
+    create table public.trip_log_operation_areas(trip_log_id bigint,operation_area_id integer);
     create table public.maintenance_issue_categories(code text primary key,is_active boolean);
     create table public.car_maintenance_records(id uuid default gen_random_uuid(),car_id bigint,
-      issue_category_code text,description text,reported_by_staff_id bigint,reported_at timestamptz default now());
+      issue_category_code text,description text,reported_by_staff_id bigint,reported_at timestamptz default now(),
+      status text,y6_trip_log_id bigint);
+    create table private.maintenance_takeout_handoffs(token uuid primary key,maintenance_record_id uuid,
+      staff_id bigint,car_id bigint,used_at timestamptz,expires_at timestamptz);
     insert into public.cars values(1,'available','ดีเซล'),(2,'busy','ดีเซล'),(3,'busy','EV');
     insert into public.trip_logs(car_id,activity_type,start_mileage,battery_before)
       values(2,'usage',40,null),(3,'charge',50,25);
-    insert into public.staff values(1,'123456');
+    insert into public.staff values(1,'123456','Sample driver','driver',null);
     insert into public.maintenance_issue_categories values('other',true);
     alter table public.cars enable row level security;
     alter table public.trip_logs enable row level security;
@@ -116,6 +124,49 @@ try {
   assert.equal((await read('select count(*) as n from public.machine_hours_corrections')).n,5)
   await db.exec(`set "request.jwt.claims"='{}';`)
   assert.equal((await read('select count(*) as n from public.machine_hours_corrections')).n,0)
+  await db.exec('reset role')
+  await db.exec(prior.slice(
+    prior.indexOf('CREATE OR REPLACE FUNCTION private.take_car_out_v4_impl'),
+    prior.indexOf('create or replace function private.return_car_activity_impl'),
+  ))
+  await db.exec(`
+    grant execute on function public.take_car_out_v4(bigint,text,integer,text,integer,text,text,integer,integer[],text) to anon;
+    grant execute on function private.take_car_out_v4_impl(bigint,text,integer,text,integer,text,text,integer,integer[],text) to anon;
+  `)
+  await db.exec(await readFile(new URL('../supabase/migrations/20261221154119_first_driver_machine_hours.sql', import.meta.url), 'utf8'))
+  await db.exec(`
+    insert into public.cars(id,status,fuel_type,track_machine_hours) values
+      (4,'available','ดีเซล',true),(5,'available','EV',true),(6,'available','ดีเซล',true),(7,'available','ดีเซล',false);
+    insert into public.car_maintenance_records(id,car_id,status) values('10000000-0000-4000-8000-000000000002',6,'completed');
+    insert into private.maintenance_takeout_handoffs(token,maintenance_record_id,staff_id,car_id,expires_at)
+      values('10000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000002',1,6,now()+interval '1 hour');
+    set role anon;
+  `)
+  const take = async (car, val, staff='123456') => (await read(`
+    select public.take_car_out_v4(${car},'${staff}',100,'test task',null,null,null,null,null,'usage'${val === undefined ? '' : ','+val}) as result`)).result
+  await assert.rejects(take(4), /กรอกเลขมิเตอร์ชั่วโมง/)
+  await assert.rejects(take(4,-1), /เลขมิเตอร์ชั่วโมงต้องไม่ติดลบ/)
+  await assert.rejects(take(4,1.001), /ทศนิยมไม่เกิน 2 ตำแหน่ง/)
+  assert.equal((await take(4,0,'000000')).success, undefined, 'invalid staff cannot initialize the meter')
+  assert.equal((await read('select status from public.cars where id=4')).status,'available')
+  const firstDriverTrip = await take(4,0)
+  assert.equal(firstDriverTrip.success,true, 'a valid driver starts a tracked trip with meter zero')
+  assert.equal(Number((await read(`select machine_hours_start as meter from public.trip_logs where id=${firstDriverTrip.trip_log_id}`)).meter),0)
+  assert.equal((await read(`select public.return_car_v2(4,125,0,0,null,${firstDriverTrip.trip_log_id},2.5) as result`)).result.success,true)
+  const laterDriverTrip = await take(4,50)
+  assert.equal(Number((await read(`select machine_hours_start as meter from public.trip_logs where id=${laterDriverTrip.trip_log_id}`)).meter),2.5,'later checkout ignores a submitted baseline')
+  assert.equal((await read(`select public.return_car_v2(4,125,0,0,null,${laterDriverTrip.trip_log_id},2.5) as result`)).result.success,true)
+  const charge = (await read("select public.take_car_out_v4(5,'123456',20,'station',10,'PEA','test',null,null,'charge',30) as result")).result
+  assert.equal(charge.success,true)
+  assert.equal((await read(`select machine_hours_start as meter from public.trip_logs where id=${charge.trip_log_id}`)).meter,null)
+  assert.equal((await read(`select public.return_car_v2(5,null,0,0,90,${charge.trip_log_id}) as result`)).result.success,true)
+  const handoff = (await read("select public.take_car_out_after_maintenance_v2('10000000-0000-4000-8000-000000000003',6,20,'test task',null,null,null,null,null,'usage',11.25) as result")).result
+  assert.equal(handoff.success,true)
+  assert.equal(Number((await read(`select machine_hours_start as meter from public.trip_logs where id=${handoff.trip_log_id}`)).meter),11.25)
+  assert.equal((await read(`select public.return_car_v2(6,25,0,0,null,${handoff.trip_log_id},12) as result`)).result.success,true)
+  const untracked = await take(7)
+  assert.equal(untracked.success,true)
+  assert.equal((await read(`select machine_hours_start as meter from public.trip_logs where id=${untracked.trip_log_id}`)).meter,null)
   console.log('Machine-hours SQL + report: passed (isolated PostgreSQL)')
 } finally {
   await db.close()

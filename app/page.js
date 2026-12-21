@@ -1813,10 +1813,13 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
   const [inTripChargeSaved, setInTripChargeSaved] = useState(false)
   const [lastMileage, setLastMileage] = useState('')
   const [lastMachineHours, setLastMachineHours] = useState(null)
+  const [machineHoursUnavailable, setMachineHoursUnavailable] = useState(false)
+  const [firstMachineHours, setFirstMachineHours] = useState('')
   const [endMachineHours, setEndMachineHours] = useState('')
   const electric = isElectricCar(car)
   const isEV = car?.status === 'busy' ? isChargeTrip(activeLog, car) : electric && activity === 'charge'
   const needsFuel = !electric
+  const needsFirstMachineHours = !isEV && car?.track_machine_hours && !machineHoursUnavailable && lastMachineHours == null
   const machineHoursStart = activeLog?.machine_hours_start
   const trackThisReturn = !isEV && machineHoursStart != null
   const hoursThisTrip = machineHoursUsed(machineHoursStart, endMachineHours)
@@ -1959,13 +1962,16 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
 
         if (c.status === 'available') {
            setLastMachineHours(null)
+           setMachineHoursUnavailable(false)
+           setFirstMachineHours('')
            if (c.track_machine_hours) {
              const { data: meter, error: meterError } = await supabase.from('trip_logs')
                .select('machine_hours_end')
                .eq('car_id', carId).eq('is_completed', true).not('machine_hours_end', 'is', null)
                .order('end_time', { ascending: false, nullsFirst: false }).order('id', { ascending: false })
                .limit(1).maybeSingle()
-             if (!meterError) setLastMachineHours(meter?.machine_hours_end ?? c.machine_hours_initial)
+             setMachineHoursUnavailable(Boolean(meterError))
+             if (!meterError) setLastMachineHours(meter?.machine_hours_end ?? null)
            }
            const { data: l } = await supabase.from('trip_logs')
              .select('end_mileage')
@@ -2100,8 +2106,13 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
     if (!Number.isInteger(Number(mileage)) || Number(mileage) < 0) return alert('เลขไมล์ต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป');
     if (!staffName) return alert('กรุณาระบุรหัสพนักงานให้ถูกต้องก่อน');
     if (!mileage) return alert('กรุณากรอกเลขไมล์เริ่มต้น');
-    if (!isEV && car.track_machine_hours && lastMachineHours == null) {
-      return alert('ไม่พบเลขมิเตอร์ชั่วโมงล่าสุด กรุณาสแกนใหม่หรือติดต่อผู้ดูแลรถ')
+    if (!isEV && car.track_machine_hours && machineHoursUnavailable) {
+      return alert('โหลดข้อมูลมิเตอร์ชั่วโมงไม่สำเร็จ กรุณาสแกนใหม่')
+    }
+    const initialMachineHours = needsFirstMachineHours ? parseMachineHours(firstMachineHours) : null
+    if (needsFirstMachineHours && initialMachineHours == null) {
+      document.getElementById('machine-hours-first')?.focus()
+      return alert('กรุณากรอกเลขที่เห็นบนมิเตอร์ชั่วโมงก่อนนำรถออกครั้งแรก (ทศนิยมไม่เกิน 2 ตำแหน่ง)')
     }
 
     if (isEV) {
@@ -2198,6 +2209,7 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
         p_station_name:    finalStationName || null,
         p_task_id:          finalTaskId,
         p_operation_area_ids: finalOperationAreaIds,
+        ...(needsFirstMachineHours ? { p_machine_hours_start: initialMachineHours } : {}),
       }
       const { data: result, error } = await supabase.rpc(
         handoffValid ? 'take_car_out_after_maintenance_v2' : 'take_car_out_v4',
@@ -2621,9 +2633,27 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
 
                   {!isEV && car.track_machine_hours && (
                     <div className="rounded-[20px] bg-white px-5 py-4 shadow-sm">
-                      <p className="text-sm font-semibold text-[#765c7c]">ชั่วโมงทำงานของเครื่องจักร</p>
-                      <p className="mt-2 font-mono text-xl font-bold text-[#4b1560]">{lastMachineHours == null ? 'ไม่พบเลขมิเตอร์ล่าสุด' : `${formatMachineHours(lastMachineHours)} ชม.`}</p>
-                      <p className="mt-1 text-xs text-[#765c7c]">เลขมิเตอร์ล่าสุด · ไม่ต้องกรอกตอนนำรถออก</p>
+                      {needsFirstMachineHours ? (
+                        <>
+                          <label htmlFor="machine-hours-first" className="block text-sm font-semibold text-[#765c7c]">ชั่วโมงทำงานของเครื่องจักร · ครั้งแรก</label>
+                          <p id="machine-hours-first-help" className="my-2 text-xs text-[#765c7c]">กรอกเลขสะสมที่เห็นบนมิเตอร์ตอนนี้ ระบบจะเก็บไว้เป็นเลขตอนนำรถออก</p>
+                          <input id="machine-hours-first" aria-describedby="machine-hours-first-help" required type="text" inputMode="decimal" maxLength={11}
+                            value={firstMachineHours} onChange={e => setFirstMachineHours(e.target.value)} placeholder="เช่น 125.5"
+                            className="w-full rounded-[14px] border-[1.5px] border-transparent bg-[#f8f3fa] px-4 py-3 text-center font-mono text-[28px] font-bold text-[#4b1560] outline-none focus:border-[#702082] focus:bg-white" />
+                        </>
+                      ) : (
+                        <>
+                          <p className="text-sm font-semibold text-[#765c7c]">ชั่วโมงทำงานของเครื่องจักร</p>
+                          {machineHoursUnavailable ? (
+                            <p role="alert" className="mt-2 text-sm text-[#942a23]">โหลดข้อมูลมิเตอร์ไม่สำเร็จ กรุณาสแกนใหม่</p>
+                          ) : (
+                            <>
+                              <p className="mt-2 font-mono text-xl font-bold text-[#4b1560]">{formatMachineHours(lastMachineHours)} ชม.</p>
+                              <p className="mt-1 text-xs text-[#765c7c]">เลขมิเตอร์ล่าสุด · ไม่ต้องกรอกตอนนำรถออก</p>
+                            </>
+                          )}
+                        </>
+                      )}
                     </div>
                   )}
 
