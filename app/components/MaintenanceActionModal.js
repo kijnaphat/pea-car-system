@@ -186,6 +186,7 @@ export default function MaintenanceActionModal({
           p_battery_after: returnPayload?.batteryAfter ?? null,
           p_issue_category_code: categoryCode,
           p_description: description.trim(),
+          ...(returnPayload?.machineHoursEnd == null ? {} : { p_machine_hours_end: returnPayload.machineHoursEnd }),
         })
       } else {
         request = supabase.rpc('report_car_maintenance', {

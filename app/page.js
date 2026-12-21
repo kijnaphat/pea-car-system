@@ -8,6 +8,7 @@ import MaintenanceActionModal from '@/app/components/MaintenanceActionModal'
 import { getSignatureSchedule } from '@/lib/signatureSchedule'
 import { getCarImage } from '@/lib/carImages'
 import { normalizeStaffCode } from '@/lib/staffCode'
+import { formatMachineHours, machineHoursUsed, parseMachineHours, reportMachineHours } from '@/lib/machineHours.mjs'
 import { startVisiblePolling } from '@/lib/visiblePolling'
 import { loadFleetSnapshot, markFleetChanged } from '@/lib/fleetSnapshot'
 import { isElectricCar, isChargeTrip, monthlyReportData, reportSignatureTable } from '@/lib/tripActivity'
@@ -1733,7 +1734,7 @@ function ReportPage() {
                                             </td>
 
                                             <td className="border border-black p-0 h-full font-normal"><div className="flex divide-x divide-black h-[26px]"><div className="w-1/2 flex items-center justify-center">{log.start_mileage}</div><div className="w-1/2 flex items-center justify-center">{log.end_mileage}</div></div></td>
-                                            <td className="border border-black text-center"></td><td className="border border-black text-center">{log.fuel_liters ? Number(log.fuel_liters).toFixed(2) : ''}</td><td className="border border-black text-right px-1">{log.fuel_cost > 0 ? Number(log.fuel_cost).toLocaleString(undefined, {minimumFractionDigits: 2}) : ''}</td><td className="border border-black"></td><td className="border border-black"></td><td className="border border-black"></td>
+                                            <td className="border border-black text-center">{reportMachineHours(log)}</td><td className="border border-black text-center">{log.fuel_liters ? Number(log.fuel_liters).toFixed(2) : ''}</td><td className="border border-black text-right px-1">{log.fuel_cost > 0 ? Number(log.fuel_cost).toLocaleString(undefined, {minimumFractionDigits: 2}) : ''}</td><td className="border border-black"></td><td className="border border-black"></td><td className="border border-black"></td>
                                         </tr>
                                         ))}
                                         {emptyRows.map((_, i) => (
@@ -1811,9 +1812,26 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
   const [inTripChargeOpen, setInTripChargeOpen] = useState(false)
   const [inTripChargeSaved, setInTripChargeSaved] = useState(false)
   const [lastMileage, setLastMileage] = useState('')
+  const [lastMachineHours, setLastMachineHours] = useState(null)
+  const [endMachineHours, setEndMachineHours] = useState('')
   const electric = isElectricCar(car)
   const isEV = car?.status === 'busy' ? isChargeTrip(activeLog, car) : electric && activity === 'charge'
   const needsFuel = !electric
+  const machineHoursStart = activeLog?.machine_hours_start
+  const trackThisReturn = !isEV && machineHoursStart != null
+  const hoursThisTrip = machineHoursUsed(machineHoursStart, endMachineHours)
+  const validateReturnMachineHours = () => {
+    if (!trackThisReturn) return true
+    if (parseMachineHours(endMachineHours) == null) {
+      alert('กรุณากรอกเลขมิเตอร์ชั่วโมงเครื่องจักรตอนคืนรถ (ทศนิยมไม่เกิน 2 ตำแหน่ง)')
+      return false
+    }
+    if (hoursThisTrip == null) {
+      alert('เลขมิเตอร์ชั่วโมงตอนคืนต้องไม่น้อยกว่าตอนนำรถออก')
+      return false
+    }
+    return true
+  }
   const chooseActivity = next => {
     setActivity(next)
     setMileage(lastMileage || (next === 'charge' ? '' : '0'))
@@ -1940,6 +1958,15 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
         const isThisCarEV = isElectricCar(c);
 
         if (c.status === 'available') {
+           setLastMachineHours(null)
+           if (c.track_machine_hours) {
+             const { data: meter, error: meterError } = await supabase.from('trip_logs')
+               .select('machine_hours_end')
+               .eq('car_id', carId).eq('is_completed', true).not('machine_hours_end', 'is', null)
+               .order('end_time', { ascending: false, nullsFirst: false }).order('id', { ascending: false })
+               .limit(1).maybeSingle()
+             if (!meterError) setLastMachineHours(meter?.machine_hours_end ?? c.machine_hours_initial)
+           }
            const { data: l } = await supabase.from('trip_logs')
              .select('end_mileage')
              .eq('car_id', carId)
@@ -2073,6 +2100,9 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
     if (!Number.isInteger(Number(mileage)) || Number(mileage) < 0) return alert('เลขไมล์ต้องเป็นจำนวนเต็มตั้งแต่ 0 ขึ้นไป');
     if (!staffName) return alert('กรุณาระบุรหัสพนักงานให้ถูกต้องก่อน');
     if (!mileage) return alert('กรุณากรอกเลขไมล์เริ่มต้น');
+    if (!isEV && car.track_machine_hours && lastMachineHours == null) {
+      return alert('ไม่พบเลขมิเตอร์ชั่วโมงล่าสุด กรุณาสแกนใหม่หรือติดต่อผู้ดูแลรถ')
+    }
 
     if (isEV) {
         if (battBefore === '' || !Number.isInteger(Number(battBefore)) || Number(battBefore) < 0 || Number(battBefore) > 100) return alert('กรุณากรอกแบตเตอรี่ก่อนชาร์จ 0–100%')
@@ -2192,6 +2222,7 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
   }
 
   const handleReturn = async (skipConfirm = false) => {
+    if (!validateReturnMachineHours()) return
 
     const startM = parseFloat(activeLog.start_mileage)
 
@@ -2225,6 +2256,7 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
         p_fuel_liters:  (needsFuel && hasRefueled && fuelLiters) ? parseFloat(fuelLiters) : 0,
         p_fuel_cost:    (needsFuel && hasRefueled && fuelCost) ? parseFloat(fuelCost) : 0,
         p_battery_after: isEV ? parseInt(battAfter) : null,
+        ...(trackThisReturn ? { p_machine_hours_end: parseMachineHours(endMachineHours) } : {}),
       })
 
       if (error) throw error
@@ -2240,6 +2272,7 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
   }
 
   const openReturnAndMaintenance = () => {
+    if (!validateReturnMachineHours()) return
 
     const startM = parseFloat(activeLog?.start_mileage)
 
@@ -2366,6 +2399,10 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
                 <span className="text-[14px] text-[#4b1560] font-semibold">ระยะทาง</span>
                 <span className="text-[20px] font-bold text-[#34c759]">{(parseFloat(endMileage) - parseFloat(activeLog?.start_mileage)).toLocaleString()} <span className="text-[13px] font-normal text-[#765c7c]">กม.</span></span>
               </div>
+              {trackThisReturn && <div className="border-t border-[#f8f3fa] pt-3 text-[14px] text-[#4b1560]">
+                <p>มิเตอร์ชั่วโมง: {formatMachineHours(machineHoursStart)} → {formatMachineHours(endMachineHours)}</p>
+                <p className="font-semibold">ใช้งานเครื่องจักร {formatMachineHours(hoursThisTrip)} ชม.</p>
+              </div>}
             </div>
             <div className="flex gap-3">
               <button onClick={() => { setShowReturnConfirm(false); handleReturn(true); }}
@@ -2581,6 +2618,14 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
                           : 'bg-[#f8f3fa] text-[#4b1560] border-[1.5px] border-transparent focus:bg-white focus:border-[#702082]'
                       }`}/>
                   </div>
+
+                  {!isEV && car.track_machine_hours && (
+                    <div className="rounded-[20px] bg-white px-5 py-4 shadow-sm">
+                      <p className="text-sm font-semibold text-[#765c7c]">ชั่วโมงทำงานของเครื่องจักร</p>
+                      <p className="mt-2 font-mono text-xl font-bold text-[#4b1560]">{lastMachineHours == null ? 'ไม่พบเลขมิเตอร์ล่าสุด' : `${formatMachineHours(lastMachineHours)} ชม.`}</p>
+                      <p className="mt-1 text-xs text-[#765c7c]">เลขมิเตอร์ล่าสุด · ไม่ต้องกรอกตอนนำรถออก</p>
+                    </div>
+                  )}
 
                   {isEV ? (
                     <>
@@ -2817,6 +2862,17 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
                       className="w-full px-4 py-3 rounded-[14px] text-[28px] font-mono font-bold tracking-wider text-center outline-none bg-[#f8f3fa] border-[1.5px] border-transparent focus:bg-white focus:border-[#702082] transition-all text-[#4b1560]"/>
                   </div>
 
+                  {trackThisReturn && (
+                    <div className="rounded-[20px] bg-white px-5 py-4 shadow-sm">
+                      <label htmlFor="machine-hours-end" className="block text-sm font-semibold text-[#765c7c]">ชั่วโมงทำงานของเครื่องจักร</label>
+                      <p id="machine-hours-help" className="my-2 text-xs text-[#765c7c]">เลขตอนนำรถออก {formatMachineHours(machineHoursStart)} ชม. · กรอกเลขสะสมที่เห็นบนมิเตอร์ตอนคืน</p>
+                      <input id="machine-hours-end" aria-describedby="machine-hours-help" required type="text" inputMode="decimal" maxLength={11}
+                        value={endMachineHours} onChange={e => setEndMachineHours(e.target.value)} placeholder="เช่น 127.75"
+                        className="w-full rounded-[14px] border-[1.5px] border-transparent bg-[#f8f3fa] px-4 py-3 text-center font-mono text-[28px] font-bold text-[#4b1560] outline-none focus:border-[#702082] focus:bg-white" />
+                      {hoursThisTrip != null && <p className="mt-2 text-sm font-semibold text-[#246240]" aria-live="polite">รอบนี้ใช้งาน {formatMachineHours(hoursThisTrip)} ชม.</p>}
+                    </div>
+                  )}
+
                   {needsFuel && (
                   <div className="bg-white rounded-[20px] overflow-hidden"
                        style={{boxShadow:'0 1px 1px rgba(0,0,0,0.03), 0 4px 16px rgba(0,0,0,0.06)'}}>
@@ -2943,6 +2999,7 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
         car={car}
         returnPayload={{
           tripLogId: activeLog?.id,
+          machineHoursEnd: trackThisReturn ? parseMachineHours(endMachineHours) : null,
           endMileage: isEV ? null : parseInt(endMileage || 0),
           fuelLiters: needsFuel && hasRefueled && fuelLiters ? parseFloat(fuelLiters) : 0,
           fuelCost: needsFuel && hasRefueled && fuelCost ? parseFloat(fuelCost) : 0,
