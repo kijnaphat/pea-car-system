@@ -11,6 +11,14 @@ try {
   await db.exec(`
     create role anon; create role authenticated; create role service_role;
     create schema private;
+    create schema auth;
+    grant usage on schema auth to authenticated;
+    create function auth.uid() returns uuid language sql stable as $$
+      select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid;
+    $$;
+    create function auth.jwt() returns jsonb language sql stable as $$
+      select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb);
+    $$;
     grant usage on schema private to anon,authenticated,service_role;
     create table public.cars(id bigint primary key,status text,fuel_type text);
     create table public.trip_logs(
@@ -31,8 +39,9 @@ try {
     alter table public.cars enable row level security;
     alter table public.trip_logs enable row level security;
     grant select on public.cars,public.trip_logs to anon;
-    create policy test_car_read on public.cars for select to anon using(true);
-    create policy test_trip_read on public.trip_logs for select to anon using(true);
+    grant select on public.cars,public.trip_logs to authenticated;
+    create policy test_car_read on public.cars for select to anon,authenticated using(true);
+    create policy test_trip_read on public.trip_logs for select to anon,authenticated using(true);
   `)
   const prior = await readFile(new URL('../supabase/migrations/20261006171909_ev_usage_and_charge_activities.sql', import.meta.url), 'utf8')
   await db.exec(prior.slice(prior.indexOf('create or replace function public.effective_trip_activity'), prior.indexOf('create or replace function public.effective_trip_activity') + prior.slice(prior.indexOf('create or replace function public.effective_trip_activity')).indexOf('$$;') + 3))
@@ -78,6 +87,35 @@ try {
   const disabled = await open()
   assert.equal(disabled.machine_hours_start,null)
   assert.equal((await read(`select public.return_car_v2(1,150,0,0,null,${disabled.id}) as result`)).result.success,true)
+  await db.exec(await readFile(new URL('../supabase/migrations/20261221151732_admin_machine_hours_corrections.sql', import.meta.url), 'utf8'))
+  const correct = (id, field, current, value) => read(`select public.admin_correct_trip_machine_hours(${id},'${field}',${current},${value},'correct against meter photo') as result`)
+  await db.exec('set role anon')
+  await assert.rejects(correct(first.id,'machine_hours_end',2.75,2), /permission denied/)
+  await db.exec(`reset role; set role authenticated;
+    set "request.jwt.claim.sub"='10000000-0000-4000-8000-000000000001';
+    set "request.jwt.claims"='{"user_metadata":{"role":"admin"}}';`)
+  await assert.rejects(correct(first.id,'machine_hours_end',2.75,2), /เฉพาะผู้ดูแล/)
+  assert.equal((await read('select count(*) as n from public.machine_hours_corrections')).n,0)
+  await db.exec(`set "request.jwt.claims"='{"app_metadata":{"role":"admin"}}';`)
+  await assert.rejects(correct(first.id,'machine_hours_end',2.75,3), /สูงกว่าเลขคืนของรอบถัดไป/)
+  await assert.rejects(correct(first.id,'machine_hours_end',2,1), /โหลดข้อมูลใหม่/)
+  const correctedFirst = await correct(first.id,'machine_hours_end',2.75,2.25)
+  assert.equal(correctedFirst.result.synced_trip_log_id,next.id)
+  assert.equal(reportMachineHours(await read(`select * from public.trip_logs where id=${first.id}`)), '2.25')
+  assert.equal(reportMachineHours(await read(`select * from public.trip_logs where id=${next.id}`)), '0.5')
+  await correct(next.id,'machine_hours_end',2.75,3.5)
+  assert.equal(reportMachineHours(await read(`select * from public.trip_logs where id=${next.id}`)), '1.25')
+  assert.equal((await read('select count(*) as n from public.machine_hours_corrections')).n,3)
+  await db.exec('reset role; update public.cars set track_machine_hours=true where id=1')
+  const laterTrip = await open()
+  assert.equal(Number(laterTrip.machine_hours_start),3.5)
+  await db.exec('set role authenticated')
+  const correctedStart = await correct(laterTrip.id,'machine_hours_start',3.5,3.25)
+  assert.equal(correctedStart.result.synced_trip_log_id,next.id)
+  assert.equal(reportMachineHours(await read(`select * from public.trip_logs where id=${next.id}`)), '1')
+  assert.equal((await read('select count(*) as n from public.machine_hours_corrections')).n,5)
+  await db.exec(`set "request.jwt.claims"='{}';`)
+  assert.equal((await read('select count(*) as n from public.machine_hours_corrections')).n,0)
   console.log('Machine-hours SQL + report: passed (isolated PostgreSQL)')
 } finally {
   await db.close()

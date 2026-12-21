@@ -32,6 +32,16 @@ const fieldLabels = {
   name: 'ชื่อรายการ (แผนก/สถานที่/งาน)' 
 }
 
+function FleetSwitch({ checked, label, onToggle, disabled = false }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} title={label}
+      onClick={onToggle} disabled={disabled}
+      className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus-visible:ring-2 focus-visible:ring-[#b6d750] focus-visible:ring-offset-2 focus-visible:ring-offset-[#54205f] disabled:cursor-wait disabled:opacity-50 ${checked ? 'bg-[#34c759]' : 'bg-[#7e4a87]'}`}>
+      <span aria-hidden="true" className={`pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-4' : 'translate-x-0'}`} />
+    </button>
+  )
+}
+
 function getDeleteErrorMessage(table, error) {
   if (table === 'staff' && error?.code === '23503') {
     return 'ไม่สามารถลบบุคลากรที่มีประวัติการใช้รถหรืองานซ่อมได้ เพื่อรักษารายงานย้อนหลัง กรุณาแก้ไขข้อมูลแทน'
@@ -53,6 +63,7 @@ export default function AdminDashboard() {
   const [operationAreaData, setOperationAreaData] = useState(initialOperationAreaData)
 
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [machineHoursSaving, setMachineHoursSaving] = useState(null)
   const [editingId, setEditingId] = useState(null)
 
   const [carsList, setCarsList] = useState([])
@@ -284,6 +295,30 @@ export default function AdminDashboard() {
       setUpdateModal({ isOpen: true, table, oldData: cleanOldData, newData: payload })
     } else {
       executeInsert(table, payload)
+    }
+  }
+
+  const toggleMachineHours = async car => {
+    if (machineHoursSaving !== null) return
+    const enabled = car.track_machine_hours !== true
+    if (enabled && car.machine_hours_initial == null) {
+      handleEdit('cars', { ...car, track_machine_hours: true })
+      requestAnimationFrame(() => document.getElementById('admin-machine-hours-initial')?.focus({ preventScroll: true }))
+      return
+    }
+    setMachineHoursSaving(car.id)
+    try {
+      const { data, error } = await supabase.from('cars')
+        .update({ track_machine_hours: enabled })
+        .eq('id', car.id).select('id,track_machine_hours').single()
+      if (error) throw error
+      setCarsList(current => current.map(item => item.id === data.id ? { ...item, track_machine_hours: data.track_machine_hours } : item))
+      if (editingId === data.id) setCarData(current => ({ ...current, track_machine_hours: data.track_machine_hours }))
+      markFleetChanged()
+    } catch (error) {
+      alert('เปลี่ยนการบันทึกชั่วโมงไม่สำเร็จ: ' + error.message)
+    } finally {
+      setMachineHoursSaving(null)
     }
   }
 
@@ -645,14 +680,14 @@ export default function AdminDashboard() {
                   <div><label className={labelStyle}>สถานะเริ่มต้น</label><select value={carData.status} onChange={e => setCarData({...carData, status: e.target.value})} className={inputStyle}><option value="available">ว่างพร้อมใช้</option><option value="busy">กำลังใช้งาน</option><option value="maintenance" disabled>กำลังซ่อม (จัดการจากหน้า Home)</option></select></div>
                   <div><label className={labelStyle}>แสดงที่หน้า Home</label><select value={String(carData.is_visible !== false)} onChange={e => setCarData({...carData, is_visible: e.target.value === 'true'})} className={inputStyle}><option value="true">แสดงรถ</option><option value="false">ซ่อนรถ</option></select></div>
                   <div className="sm:col-span-2">
-                    <label className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
-                      <input type="checkbox" className="size-5 shrink-0 accent-[#702082]" checked={carData.track_machine_hours === true} onChange={e => setCarData({ ...carData, track_machine_hours: e.target.checked })} />
-                      บันทึกชั่วโมงทำงานของเครื่องจักร
-                    </label>
+                    <div className="flex min-h-11 items-center gap-2 font-semibold">
+                      <FleetSwitch checked={carData.track_machine_hours === true} label="บันทึกชั่วโมงทำงานของเครื่องจักร" onToggle={() => setCarData(current => ({ ...current, track_machine_hours: !current.track_machine_hours }))} />
+                      <span>บันทึกชั่วโมงทำงานของเครื่องจักร</span>
+                    </div>
                     {carData.track_machine_hours && (
                       <label className={labelStyle}>
                         เลขมิเตอร์ชั่วโมงตั้งต้น *
-                        <input required type="text" inputMode="decimal" maxLength={11} placeholder="เช่น 125.5" className={inputStyle} value={carData.machine_hours_initial ?? ''} onChange={e => setCarData({ ...carData, machine_hours_initial: e.target.value })} />
+                        <input id="admin-machine-hours-initial" required type="text" inputMode="decimal" maxLength={11} placeholder="เช่น 125.5" className={inputStyle} value={carData.machine_hours_initial ?? ''} onChange={e => setCarData({ ...carData, machine_hours_initial: e.target.value })} />
                         <span className="mt-1 block font-normal normal-case">ใช้เลขนี้เฉพาะก่อนมีประวัติคืนรถครั้งแรก หลังจากนั้นระบบใช้เลขจากรอบที่บันทึกล่าสุด</span>
                       </label>
                     )}
@@ -738,6 +773,7 @@ export default function AdminDashboard() {
                   <table className="w-full text-left whitespace-nowrap min-w-[1060px]">
                     <thead className="bg-[#3b1746]"><tr className="border-b border-[#6b3475]">
                       <th className="py-4 px-6 text-[#a688ad] font-semibold text-[10px] uppercase tracking-widest w-24">Display</th>
+                      <th className="py-4 px-4 text-[#a688ad] font-semibold text-[10px]">ชั่วโมงเครื่องจักร</th>
                       <th className="py-4 px-4 text-[#a688ad] font-semibold text-[10px] uppercase tracking-widest">Image</th>
                       <th className="py-4 px-4 text-[#a688ad] font-semibold text-[10px] uppercase tracking-widest">License Plate</th>
                       <th className="py-4 px-4 text-[#a688ad] font-semibold text-[10px] uppercase tracking-widest">Model & Type</th>
@@ -751,19 +787,10 @@ export default function AdminDashboard() {
                           
                           {/* Toggle Switch */}
                           <td className="p-4 px-6">
-                            <button
-                              type="button"
-                              onClick={() => toggleCarVisibility(item.id, item.is_visible)}
-                              className={`relative inline-flex h-5 w-9 flex-shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                                item.is_visible !== false ? 'bg-[#34c759]' : 'bg-[#7e4a87]'
-                              }`}
-                            >
-                              <span
-                                className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                                  item.is_visible !== false ? 'translate-x-4' : 'translate-x-0'
-                                }`}
-                              />
-                            </button>
+                            <FleetSwitch checked={item.is_visible !== false} label={`แสดงรถ ${item.plate_number} ที่หน้าหลัก`} onToggle={() => toggleCarVisibility(item.id, item.is_visible)} />
+                          </td>
+                          <td className="p-4 px-4">
+                            <FleetSwitch checked={item.track_machine_hours === true} label={`บันทึกชั่วโมงเครื่องจักร ${item.plate_number}`} onToggle={() => toggleMachineHours(item)} disabled={machineHoursSaving !== null || isSubmitting} />
                           </td>
 
                           <td className="p-3 px-4">
