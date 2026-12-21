@@ -720,10 +720,6 @@ function CarSelector({ adminReportCarId }) {
                   <Icon icon="ph:car-profile-duotone" width="46" height="46" />
                 </div>
               </div>
-              {trackThisReturn && <div className="border-t border-[#f8f3fa] pt-3 text-[14px] text-[#4b1560]">
-                <p>มิเตอร์ชั่วโมง: {formatMachineHours(machineHoursStart)} → {formatMachineHours(endMachineHours)}</p>
-                <p className="font-semibold">ใช้งานเครื่องจักร {formatMachineHours(hoursThisTrip)} ชม.</p>
-              </div>}
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto bg-[#f8f9fc] px-4 py-4">
@@ -2422,6 +2418,10 @@ function CarActionForm({ carId, maintenanceTakeoutToken }) {
                 <span className="text-[14px] text-[#4b1560] font-semibold">ระยะทาง</span>
                 <span className="text-[20px] font-bold text-[#34c759]">{(parseFloat(endMileage) - parseFloat(activeLog?.start_mileage)).toLocaleString()} <span className="text-[13px] font-normal text-[#765c7c]">กม.</span></span>
               </div>
+              {trackThisReturn && <div className="border-t border-[#f8f3fa] pt-3 text-[14px] text-[#4b1560]">
+                <p>มิเตอร์ชั่วโมง: {formatMachineHours(machineHoursStart)} → {formatMachineHours(endMachineHours)}</p>
+                <p className="font-semibold">ใช้งานเครื่องจักร {formatMachineHours(hoursThisTrip)} ชม.</p>
+              </div>}
             </div>
             <div className="flex gap-3">
               <button onClick={() => { setShowReturnConfirm(false); handleReturn(true); }}
