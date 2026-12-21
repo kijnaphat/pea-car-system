@@ -13,11 +13,10 @@ import { countPendingAnomalies } from '@/lib/tripAnomalies'
 import { clearMileageReviewCache, loadMileageReviewData } from '@/lib/mileageReviewData'
 import { startVisiblePolling } from '@/lib/visiblePolling'
 import { markFleetChanged } from '@/lib/fleetSnapshot'
-import { parseMachineHours } from '@/lib/machineHours.mjs'
 import './admin-ui.css'
 
 // เพิ่ม is_visible เข้าไปใน initial data (ค่าเริ่มต้นให้แสดงผล)
-const initialCarData = { plate_number: '', model: '', car_type: '', fuel_type: '', status: 'available', budget: '', department_id: '', usage_type: '', ownership_type: '', is_visible: true, image_path: '', track_machine_hours: false, machine_hours_initial: '' }
+const initialCarData = { plate_number: '', model: '', car_type: '', fuel_type: '', status: 'available', budget: '', department_id: '', usage_type: '', ownership_type: '', is_visible: true, image_path: '', track_machine_hours: false }
 const initialStaffData = { staff_code: '', full_name: '', position: '', department_id: '' }
 const initialTaskData = { name: '', department_id: '' }
 const initialDepartmentData = { name: '' }
@@ -27,7 +26,7 @@ const fieldLabels = {
   plate_number: 'ป้ายทะเบียน', model: 'ยี่ห้อ/รุ่น', car_type: 'ประเภทรถ', fuel_type: 'ประเภทพลังงาน', 
   budget: 'งบประมาณจัดหา', usage_type: 'ลักษณะการใช้งาน', ownership_type: 'กรรมสิทธิ์',
   image_path: 'รูปรถ', status: 'สถานะ', is_visible: 'แสดงหน้า Home',
-  track_machine_hours: 'บันทึกชั่วโมงทำงานของเครื่องจักร', machine_hours_initial: 'เลขมิเตอร์ชั่วโมงตั้งต้น',
+  track_machine_hours: 'บันทึกชั่วโมงทำงานของเครื่องจักร',
   staff_code: 'รหัสพนักงาน', full_name: 'ชื่อ-นามสกุล', position: 'ตำแหน่ง', department_id: 'รหัสแผนก',
   name: 'ชื่อรายการ (แผนก/สถานที่/งาน)' 
 }
@@ -275,11 +274,7 @@ export default function AdminDashboard() {
       payload.department_id = payload.department_id ? parseInt(payload.department_id) : null
     }
     if (table === 'cars') {
-      const initial = parseMachineHours(payload.machine_hours_initial)
-      if (initial == null && (payload.track_machine_hours || payload.machine_hours_initial)) {
-        return alert('กรุณากรอกเลขมิเตอร์ชั่วโมงตั้งต้น ไม่ติดลบ และมีทศนิยมไม่เกิน 2 ตำแหน่ง')
-      }
-      payload.machine_hours_initial = initial
+      delete payload.machine_hours_initial
     }
     if (table === 'cars') payload.fuel_type = payload.fuel_type || null
 
@@ -301,11 +296,6 @@ export default function AdminDashboard() {
   const toggleMachineHours = async car => {
     if (machineHoursSaving !== null) return
     const enabled = car.track_machine_hours !== true
-    if (enabled && car.machine_hours_initial == null) {
-      handleEdit('cars', { ...car, track_machine_hours: true })
-      requestAnimationFrame(() => document.getElementById('admin-machine-hours-initial')?.focus({ preventScroll: true }))
-      return
-    }
     setMachineHoursSaving(car.id)
     try {
       const { data, error } = await supabase.from('cars')
@@ -684,13 +674,7 @@ export default function AdminDashboard() {
                       <FleetSwitch checked={carData.track_machine_hours === true} label="บันทึกชั่วโมงทำงานของเครื่องจักร" onToggle={() => setCarData(current => ({ ...current, track_machine_hours: !current.track_machine_hours }))} />
                       <span>บันทึกชั่วโมงทำงานของเครื่องจักร</span>
                     </div>
-                    {carData.track_machine_hours && (
-                      <label className={labelStyle}>
-                        เลขมิเตอร์ชั่วโมงตั้งต้น *
-                        <input id="admin-machine-hours-initial" required type="text" inputMode="decimal" maxLength={11} placeholder="เช่น 125.5" className={inputStyle} value={carData.machine_hours_initial ?? ''} onChange={e => setCarData({ ...carData, machine_hours_initial: e.target.value })} />
-                        <span className="mt-1 block font-normal normal-case">ใช้เลขนี้เฉพาะก่อนมีประวัติคืนรถครั้งแรก หลังจากนั้นระบบใช้เลขจากรอบที่บันทึกล่าสุด</span>
-                      </label>
-                    )}
+                    {carData.track_machine_hours && <p className="text-xs text-[#58645f]">ผู้ใช้กรอกเลขจากมิเตอร์เมื่อนำรถออกครั้งแรก หลังจากนั้นระบบใช้เลขที่บันทึกตอนคืนล่าสุด</p>}
                   </div>
 
                   <div className="sm:col-span-2 lg:col-span-3">
