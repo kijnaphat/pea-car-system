@@ -13,10 +13,11 @@ import { countPendingAnomalies } from '@/lib/tripAnomalies'
 import { clearMileageReviewCache, loadMileageReviewData } from '@/lib/mileageReviewData'
 import { startVisiblePolling } from '@/lib/visiblePolling'
 import { markFleetChanged } from '@/lib/fleetSnapshot'
+import { parseMachineHours } from '@/lib/machineHours.mjs'
 import './admin-ui.css'
 
 // เพิ่ม is_visible เข้าไปใน initial data (ค่าเริ่มต้นให้แสดงผล)
-const initialCarData = { plate_number: '', model: '', car_type: '', fuel_type: '', status: 'available', budget: '', department_id: '', usage_type: '', ownership_type: '', is_visible: true, image_path: '' }
+const initialCarData = { plate_number: '', model: '', car_type: '', fuel_type: '', status: 'available', budget: '', department_id: '', usage_type: '', ownership_type: '', is_visible: true, image_path: '', track_machine_hours: false, machine_hours_initial: '' }
 const initialStaffData = { staff_code: '', full_name: '', position: '', department_id: '' }
 const initialTaskData = { name: '', department_id: '' }
 const initialDepartmentData = { name: '' }
@@ -26,6 +27,7 @@ const fieldLabels = {
   plate_number: 'ป้ายทะเบียน', model: 'ยี่ห้อ/รุ่น', car_type: 'ประเภทรถ', fuel_type: 'ประเภทพลังงาน', 
   budget: 'งบประมาณจัดหา', usage_type: 'ลักษณะการใช้งาน', ownership_type: 'กรรมสิทธิ์',
   image_path: 'รูปรถ', status: 'สถานะ', is_visible: 'แสดงหน้า Home',
+  track_machine_hours: 'บันทึกชั่วโมงทำงานของเครื่องจักร', machine_hours_initial: 'เลขมิเตอร์ชั่วโมงตั้งต้น',
   staff_code: 'รหัสพนักงาน', full_name: 'ชื่อ-นามสกุล', position: 'ตำแหน่ง', department_id: 'รหัสแผนก',
   name: 'ชื่อรายการ (แผนก/สถานที่/งาน)' 
 }
@@ -260,6 +262,13 @@ export default function AdminDashboard() {
 
     if (payload.department_id !== undefined) {
       payload.department_id = payload.department_id ? parseInt(payload.department_id) : null
+    }
+    if (table === 'cars') {
+      const initial = parseMachineHours(payload.machine_hours_initial)
+      if (initial == null && (payload.track_machine_hours || payload.machine_hours_initial)) {
+        return alert('กรุณากรอกเลขมิเตอร์ชั่วโมงตั้งต้น ไม่ติดลบ และมีทศนิยมไม่เกิน 2 ตำแหน่ง')
+      }
+      payload.machine_hours_initial = initial
     }
     if (table === 'cars') payload.fuel_type = payload.fuel_type || null
 
@@ -635,6 +644,19 @@ export default function AdminDashboard() {
                   <div><label className={labelStyle}>งบประมาณจัดหา</label><select value={carData.budget || ''} onChange={e => setCarData({...carData, budget: e.target.value})} className={inputStyle}><option value="">-- ยังไม่ระบุ --</option><option value="ทำการ">งบทำการ</option><option value="ลงทุน">งบลงทุน</option></select></div>
                   <div><label className={labelStyle}>สถานะเริ่มต้น</label><select value={carData.status} onChange={e => setCarData({...carData, status: e.target.value})} className={inputStyle}><option value="available">ว่างพร้อมใช้</option><option value="busy">กำลังใช้งาน</option><option value="maintenance" disabled>กำลังซ่อม (จัดการจากหน้า Home)</option></select></div>
                   <div><label className={labelStyle}>แสดงที่หน้า Home</label><select value={String(carData.is_visible !== false)} onChange={e => setCarData({...carData, is_visible: e.target.value === 'true'})} className={inputStyle}><option value="true">แสดงรถ</option><option value="false">ซ่อนรถ</option></select></div>
+                  <div className="sm:col-span-2">
+                    <label className="flex min-h-11 cursor-pointer items-center gap-2 font-semibold">
+                      <input type="checkbox" className="size-5 shrink-0 accent-[#702082]" checked={carData.track_machine_hours === true} onChange={e => setCarData({ ...carData, track_machine_hours: e.target.checked })} />
+                      บันทึกชั่วโมงทำงานของเครื่องจักร
+                    </label>
+                    {carData.track_machine_hours && (
+                      <label className={labelStyle}>
+                        เลขมิเตอร์ชั่วโมงตั้งต้น *
+                        <input required type="text" inputMode="decimal" maxLength={11} placeholder="เช่น 125.5" className={inputStyle} value={carData.machine_hours_initial ?? ''} onChange={e => setCarData({ ...carData, machine_hours_initial: e.target.value })} />
+                        <span className="mt-1 block font-normal normal-case">ใช้เลขนี้เฉพาะก่อนมีประวัติคืนรถครั้งแรก หลังจากนั้นระบบใช้เลขจากรอบที่บันทึกล่าสุด</span>
+                      </label>
+                    )}
+                  </div>
 
                   <div className="sm:col-span-2 lg:col-span-3">
                     <label className={labelStyle}>รูปรถ (JPG, PNG, WebP, AVIF · ต้นฉบับไม่เกิน 12 MB)</label>

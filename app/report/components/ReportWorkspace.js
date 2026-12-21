@@ -1,4 +1,6 @@
 'use client'
+
+import { reportMachineHours } from '@/lib/machineHours.mjs'
 import { isElectricCar, monthlyReportData, reportSignatureTable } from '@/lib/tripActivity'
 import ReportTypeSelector from '@/app/components/ReportTypeSelector'
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
@@ -1406,7 +1408,7 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
 
                                             <td className="border border-black text-center">{log.start_mileage}</td>
                                             <td className="border border-black text-center">{log.end_mileage}</td>
-                                            <td className="border border-black text-center">{log._repairOnly ? log.machine_hours : ''}</td>
+                                            <td className="border border-black text-center">{reportMachineHours(log)}</td>
                                             <td className="border border-black text-center">{log.fuel_liters ? Number(log.fuel_liters).toFixed(2) : ''}</td>
                                             <td className="border border-black text-center">{log.fuel_cost > 0 ? Number(log.fuel_cost).toLocaleString(undefined, {minimumFractionDigits: 2}) : ''}</td>
                                             <td className="border border-black px-1 text-left text-[10px] leading-tight">{log.repair_description}</td>
