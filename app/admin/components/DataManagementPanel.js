@@ -5,6 +5,7 @@ import { Icon } from '@iconify/react'
 import MileageCorrectionPanel from '@/app/admin/components/MileageCorrectionPanel'
 import MaintenanceBillingPanel from '@/app/admin/components/MaintenanceBillingPanel'
 import FuelCorrectionPanel from '@/app/admin/components/FuelCorrectionPanel'
+import MachineHoursCorrectionPanel from '@/app/admin/components/MachineHoursCorrectionPanel'
 
 export default function DataManagementPanel({
   mileageAnomalyCount,
@@ -16,6 +17,7 @@ export default function DataManagementPanel({
 
   const tabs = [
     { id: 'mileage', label: 'เลขไมล์', icon: 'ph:speedometer-duotone', count: mileageAnomalyCount },
+    { id: 'machine-hours', label: 'ชั่วโมงเครื่องจักร', icon: 'ph:timer-duotone' },
     { id: 'fuel', label: 'ข้อมูลเติมน้ำมัน', icon: 'ph:gas-pump-duotone', count: 0, badge: 'ใหม่' },
     { id: 'maintenance', label: 'ข้อมูลซ่อมรอวางบิล', icon: 'ph:receipt-duotone', count: pendingBillingCount },
   ]
@@ -34,6 +36,7 @@ export default function DataManagementPanel({
       </div>
 
       {activeTab === 'mileage' && <MileageCorrectionPanel onAnomalyCountChange={onAnomalyCountChange} />}
+      {activeTab === 'machine-hours' && <MachineHoursCorrectionPanel />}
       {activeTab === 'fuel' && <FuelCorrectionPanel />}
       {activeTab === 'maintenance' && <MaintenanceBillingPanel onPendingCountChange={onPendingBillingCountChange} />}
     </div>
