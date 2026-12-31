@@ -1,6 +1,6 @@
 'use client'
 
-import { reportMachineHours } from '@/lib/machineHours.mjs'
+import { reportMachineHours, totalReportMachineHours } from '@/lib/machineHours.mjs'
 import { isElectricCar, monthlyReportData, reportSignatureTable } from '@/lib/tripActivity'
 import ReportTypeSelector from '@/app/components/ReportTypeSelector'
 import { useState, useEffect, useRef, useCallback, Suspense } from 'react'
@@ -904,6 +904,7 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
   const totalDistance = reportData.rows.reduce((sum, log) => sum + (log.end_mileage - log.start_mileage), 0)
   const totalFuelLiters = logs.reduce((sum, log) => sum + (Number(log.fuel_liters) || 0), 0)
   const totalFuelCost = logs.reduce((sum, log) => sum + (Number(log.fuel_cost) || 0), 0)
+  const totalMachineHours = reportType === 'usage' ? totalReportMachineHours(logs) : null
   const totalRepairCents = repairReportTotalCents(logs)
   const kmPerLiter = (totalDistance > 0 && totalFuelLiters > 0) ? (totalDistance / totalFuelLiters).toFixed(2) : ''
   const startMonthMileage = reportData.startMileage;
@@ -1429,7 +1430,7 @@ export function ReportPage({ archiveJob = null, archivePayload = null } = {}) {
                                             <tr className="h-[28px] font-normal text-[12px] align-middle bg-white print:bg-transparent">
                                                 <td colSpan={3} className="border border-black text-center">รวมทั้งสิ้น</td>
                                                 <td colSpan={2} className="border border-black text-center text-black">{totalDistance > 0 ? totalDistance.toLocaleString() : ''}</td>
-                                                <td className="border border-black"></td>
+                                                <td className="border border-black text-center text-black">{totalMachineHours?.toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) ?? ''}</td>
                                                 <td className="border border-black text-center text-black">{totalFuelLiters > 0 ? totalFuelLiters.toFixed(2) : ''}</td>
                                                 <td className="border border-black text-center text-black">{totalFuelCost > 0 ? totalFuelCost.toLocaleString(undefined, {minimumFractionDigits: 2}) : ''}</td>
                                                 <td className="border border-black"></td>
